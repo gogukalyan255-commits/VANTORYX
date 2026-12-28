@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="VANTORYX NEXUS — your AI workspace for ideas, writing, research, and business productivity.">
+  <title>VANTORYX NEXUS</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="VANTORYX NEXUS home">
+        <span class="brand-mark">V</span>
+        <span><strong>VANTORYX</strong><small>N E X U S</small></span>
+      </a>
+      <div class="side-label">WORKSPACE</div>
+      <button class="nav-item active" type="button"><span>✦</span> AI Workspace</button>
+      <div class="side-label tools-label">QUICK TOOLS</div>
+      <button class="tool-item" data-prompt="Help me develop a practical business plan for this idea: " type="button">↗ Business planner</button>
+      <button class="tool-item" data-prompt="Write polished marketing content for this product or service: " type="button">▤ Content studio</button>
+      <button class="tool-item" data-prompt="Research this topic. Separate confirmed facts, assumptions, and questions to verify: " type="button">⌕ Research assistant</button>
+      <button class="tool-item" data-prompt="Create a clear step-by-step project plan for: " type="button">☷ Project planner</button>
+      <div class="sidebar-bottom">
+        <div class="status"><span class="status-dot"></span><span id="service-status">Checking service…</span></div>
+        <p>Early access MVP · v1.0</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand">VANTORYX <span>NEXUS</span></div>
+        <div class="topbar-right"><span class="secure-label">● CURRENT SESSION</span><span class="avatar">N</span></div>
+      </header>
+
+      <section class="welcome" id="welcome">
+        <div class="eyebrow">YOUR AI PRODUCTIVITY ENGINE</div>
+        <h1>Turn ideas into<br><span>meaningful progress.</span></h1>
+        <p>Plan smarter, create faster, and move your work forward with one AI workspace.</p>
+        <div class="suggestions">
+          <button class="suggestion" data-prompt="Help me validate a small business idea. Give me a practical plan, risks, and first steps." type="button"><b>↗</b><span><strong>Validate a business idea</strong><small>Turn an idea into a testable plan</small></span></button>
+          <button class="suggestion" data-prompt="Create a professional marketing campaign for a new product. Ask me for missing details." type="button"><b>✧</b><span><strong>Create marketing content</strong><small>Build a campaign and content ideas</small></span></button>
+          <button class="suggestion" data-prompt="Help me research a market. Start with a research framework and list what needs current verification." type="button"><b>⌕</b><span><strong>Research a market</strong><small>Organise questions and evidence</small></span></button>
+          <button class="suggestion" data-prompt="Create a realistic weekly execution plan for my current project." type="button"><b>☷</b><span><strong>Plan a project</strong><small>Break work into clear milestones</small></span></button>
+        </div>
+      </section>
+
+      <section class="chat-area" aria-label="AI conversation">
+        <div class="messages" id="messages" aria-live="polite"></div>
+        <form class="composer" id="chat-form">
+          <label class="sr-only" for="prompt">Message VANTORYX NEXUS</label>
+          <textarea id="prompt" rows="1" maxlength="6000" placeholder="Ask NEXUS anything about your work…" required></textarea>
+          <div class="composer-footer">
+            <span>Prompts go to your AI provider. Avoid sensitive information.</span>
+            <button id="send" type="submit"><span>Send</span><b>↑</b></button>
+          </div>
+        </form>
+        <div class="footer-note">VANTORYX NEXUS · Built for focused work</div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

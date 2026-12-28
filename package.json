@@ -1,0 +1,14 @@
+{
+  "name": "vantoryx-nexus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "VANTORYX NEXUS - AI productivity workspace MVP",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check public/app.js"
+  },
+  "engines": { "node": ">=20.12.0" }
+}
