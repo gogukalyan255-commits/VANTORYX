@@ -1,3 +1,5 @@
+import { getOpenAiApiKey } from "../lib/ai.js";
+
 export default function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -7,6 +9,6 @@ export default function handler(req, res) {
   return res.status(200).json({
     status: "ok",
     service: "VANTORYX NEXUS",
-    aiConfigured: Boolean(process.env.OPENAI_API_KEY)
+    aiConfigured: Boolean(getOpenAiApiKey())
   });
 }

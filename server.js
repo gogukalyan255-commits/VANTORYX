@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
-import { createAssistantAnswer } from "./lib/ai.js";
+import { createAssistantAnswer, getOpenAiApiKey } from "./lib/ai.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const envFile = path.join(__dirname, ".env");
@@ -117,7 +117,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, {
         status: "ok",
         service: "VANTORYX NEXUS",
-        aiConfigured: Boolean(process.env.OPENAI_API_KEY)
+        aiConfigured: Boolean(getOpenAiApiKey())
       });
     }
     if (req.method === "POST" && url.pathname === "/api/chat") {
