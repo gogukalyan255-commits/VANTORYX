@@ -15,6 +15,7 @@ export default async function handler(req, res) {
   ]);
   return res.status(200).json({
     accountsEnabled: usePostgres() || supabase.authEnabled,
+    conversationsEnabled: usePostgres(),
     storageEnabled: usePostgres() || supabase.enabled,
     ...methods,
     billingEnabled: Boolean(billing?.enabled),

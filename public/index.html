@@ -1,76 +1,103 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#090d18">
-  <meta name="description" content="VANTORYX NEXUS — your AI workspace for ideas, writing, research, and business productivity.">
-  <title>VANTORYX NEXUS</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#fafbf8">
+  <meta name="description" content="Chat with Nexus to explore ideas, write, code and research topics with linked Wikipedia sources.">
+  <title>Vantoryx – Chat with Nexus</title>
+  <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/markdown.css">
+  <script src="/landscape.js" defer></script>
+  <script src="/markdown.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/chat.js" defer></script>
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="/" aria-label="VANTORYX NEXUS home">
-        <span class="brand-mark">V</span>
-        <span><strong>VANTORYX</strong><small>N E X U S</small></span>
-      </a>
-      <div class="side-label">WORKSPACE</div>
-      <button class="nav-item active" type="button"><span>✦</span> AI Workspace</button>
-      <div class="side-label tools-label">QUICK TOOLS</div>
-      <button class="tool-item" data-prompt="Help me develop a practical business plan for this idea: " type="button">↗ Business planner</button>
-      <button class="tool-item" data-prompt="Write polished marketing content for this product or service: " type="button">▤ Content studio</button>
-      <button class="tool-item" data-prompt="Research this topic. Separate confirmed facts, assumptions, and questions to verify: " type="button">⌕ Research assistant</button>
-      <button class="tool-item" data-prompt="Create a clear step-by-step project plan for: " type="button">☷ Project planner</button>
-      <div class="sidebar-bottom">
-        <div class="status"><span class="status-dot"></span><span id="service-status">Checking service…</span></div>
-        <p>Early access MVP · v1.0</p>
+  <div id="shell">
+    <button id="shade" aria-label="Close navigation" hidden></button>
+    <aside id="sidebar" aria-label="Chat navigation">
+      <header class="brand-line">
+        <a href="/" class="brand"><img src="/mark.svg" alt="" width="31" height="31">Vantoryx</a>
+        <button class="icon-btn" id="collapse" aria-label="Hide sidebar" title="Hide sidebar" data-icon="panel"></button>
+      </header>
+      <nav>
+        <button id="new-chat" class="side-btn" data-icon="compose">New chat<kbd>Ctrl Shift O</kbd></button>
+        <button id="search" class="side-btn" data-icon="search">Search chats<kbd>Ctrl K</kbd></button>
+        <button id="library" class="side-btn" data-icon="library">Prompt library</button>
+      </nav>
+      <div id="workspace-bar" hidden>
+        <select id="workspace-select" aria-label="Workspace"></select>
+        <span id="workspace-plan-status"></span>
+      </div>
+      <div id="recent"></div>
+      <div class="side-footer">
+        <button class="side-btn" id="settings" data-icon="settings">Settings</button>
+        <button id="profile"><span id="avatar" data-icon="user"></span><span class="identity"><strong id="profile-name">Guest</strong><span id="profile-note">Local history</span></span><span data-icon="more"></span></button>
       </div>
     </aside>
-
-    <main class="main">
+    <main>
       <header class="topbar">
-        <div class="mobile-brand">VANTORYX <span>NEXUS</span></div>
-        <div class="topbar-right"><span class="secure-label">FREE AI WORKSPACE</span><button id="account-button" class="account-button" type="button">Sign in</button></div>
-      </header>
-
-      <section class="welcome" id="welcome">
-        <div class="eyebrow">YOUR AI PRODUCTIVITY ENGINE</div>
-        <h1>Turn ideas into<br><span>meaningful progress.</span></h1>
-        <p>Plan smarter, create faster, and move your work forward with one AI workspace.</p>
-        <div class="suggestions">
-          <button class="suggestion" data-prompt="Help me validate a small business idea. Give me a practical plan, risks, and first steps." type="button"><b>↗</b><span><strong>Validate a business idea</strong><small>Turn an idea into a testable plan</small></span></button>
-          <button class="suggestion" data-prompt="Create a professional marketing campaign for a new product. Ask me for missing details." type="button"><b>✧</b><span><strong>Create marketing content</strong><small>Build a campaign and content ideas</small></span></button>
-          <button class="suggestion" data-prompt="Help me research a market. Start with a research framework and list what needs current verification." type="button"><b>⌕</b><span><strong>Research a market</strong><small>Organise questions and evidence</small></span></button>
-          <button class="suggestion" data-prompt="Create a realistic weekly execution plan for my current project." type="button"><b>☷</b><span><strong>Plan a project</strong><small>Break work into clear milestones</small></span></button>
-        </div>
-      </section>
-
-      <section class="chat-area" aria-label="AI conversation">
-        <div id="workspace-bar" class="workspace-bar" hidden>
-          <label for="workspace-select">Workspace</label>
-          <select id="workspace-select" aria-label="Workspace"></select>
-          <span id="workspace-plan-status"></span>
-        </div>
-        <div class="messages" id="messages" aria-live="polite"></div>
-        <form class="composer" id="chat-form">
-          <label class="sr-only" for="prompt">Message VANTORYX NEXUS</label>
-          <textarea id="prompt" rows="1" maxlength="6000" placeholder="Ask NEXUS anything about your work…" required></textarea>
-          <div class="composer-footer">
-            <span>Prompts go to AI Horde volunteer workers. Avoid sensitive information.</span>
-            <button id="send" type="submit"><span>Send</span><b>↑</b></button>
+        <button id="expand" class="icon-btn" data-icon="panel" title="Open sidebar" aria-label="Open sidebar"></button>
+        <div class="picker">
+          <button id="model" aria-haspopup="true" aria-expanded="false">Nexus <span id="style-label"></span><span data-icon="down"></span></button>
+          <div id="styles" class="popup" hidden>
+            <div class="caption">Response style</div>
+            <button data-style="balanced" data-icon="sliders"><span>Balanced<small>Adapt to your question</small></span></button>
+            <button data-style="concise" data-icon="bolt"><span>Concise<small>Short and direct</small></span></button>
+            <button data-style="detailed" data-icon="text"><span>Detailed<small>More explanation and examples</small></span></button>
           </div>
-        </form>
-        <div class="footer-note">VANTORYX NEXUS · Free chat; Pro adds unlimited saved workspaces</div>
-      </section>
+        </div>
+        <span id="current-title"></span>
+        <button class="icon-btn" id="export" aria-label="Download chat" title="Download chat as Markdown" data-icon="download" hidden></button>
+        <button id="temporary" aria-label="Temporary chat" aria-pressed="false" title="Temporary chat" data-icon="private"><span>Temporary</span></button>
+        <button id="account-button">Sign in</button>
+      </header>
+      <div id="stage" class="fresh">
+        <div id="feed" tabindex="-1">
+          <div id="messages" aria-label="Conversation" role="log"></div>
+        </div>
+        <div id="dock">
+          <section id="welcome">
+            <canvas id="landscape" width="1440" height="395" aria-hidden="true"></canvas>
+            <h1>What’s on your mind?</h1>
+            <p id="temporary-note" hidden>This chat won’t appear in your history.</p>
+          </section>
+          <form id="chat-form">
+            <div id="attachment" hidden><span data-icon="file"></span><span id="file-name"></span><button type="button" aria-label="Remove file" class="icon-btn" data-icon="x"></button></div>
+            <textarea id="prompt" rows="1" aria-label="Message Nexus" maxlength="6000" placeholder="Ask Nexus anything…"></textarea>
+            <div class="tools">
+              <input type="file" id="file" accept=".txt,.md,.csv,.json,.js,.ts,.html,.css,.py,.java,.go,.rs,.c,.cpp,.xml,.log,.sql,.yaml,.yml" hidden>
+              <button type="button" id="attach" data-icon="plus" class="icon-btn" aria-label="Attach a text or code file" title="Attach text, Markdown, CSV or code · up to 10,000 characters"></button>
+              <button type="button" id="research" data-icon="globe" aria-pressed="false" title="Look up your question on English Wikipedia">Research</button>
+              <span id="counter"></span>
+              <button type="button" id="mic" class="icon-btn" aria-label="Dictate" title="Dictate with your browser" data-icon="mic" hidden></button>
+              <button type="submit" id="send" data-icon="up" title="Send message" aria-label="Send message" disabled></button>
+            </div>
+          </form>
+          <div id="suggestions">
+            <button data-category="Write" data-icon="pen">Write</button>
+            <button data-category="Brainstorm" data-icon="bulb">Brainstorm</button>
+            <button data-category="Code" data-icon="code">Code</button>
+            <button data-category="Learn" data-icon="book">Learn</button>
+            <button data-category="Plan" data-icon="calendar">Plan</button>
+          </div>
+          <button id="jump" hidden data-icon="arrowDown" class="icon-btn" aria-label="Jump to latest message"></button>
+        </div>
+      </div>
+      <footer><span id="privacy">Messages go to AI Horde volunteers. Avoid sensitive information.</span> <button id="about">Learn more</button></footer>
     </main>
   </div>
-
+  <dialog id="tool-dialog" aria-labelledby="dialog-title"><div class="dialog-card">
+    <button class="dialog-close icon-btn" data-icon="x" aria-label="Close"></button>
+    <h2 id="dialog-title"></h2><div id="dialog-content"></div>
+  </div></dialog>
+  <div id="toast" role="status" hidden></div>
   <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
-    <div class="account-card">
+    <div class="account-card dialog-card">
       <button id="account-close" class="dialog-close" type="button" aria-label="Close account panel">×</button>
-      <div class="eyebrow">VANTORYX ACCOUNT</div>
+      <img src="/mark.svg" width="34" height="34" alt="">
       <h2 id="account-title">Sign in</h2>
       <p id="account-message" class="account-message" role="status" aria-live="polite"></p>
 

@@ -9,6 +9,7 @@ import callbackHandler from "./api/auth-callback.js";
 import billingHandler from "./api/billing.js";
 import chatHandler from "./api/chat.js";
 import configHandler from "./api/config.js";
+import conversationsHandler from "./api/conversations.js";
 import healthHandler from "./api/health.js";
 import stripeWebhookHandler from "./api/stripe-webhook.js";
 import workspaceMessagesHandler from "./api/workspace-messages.js";
@@ -20,7 +21,7 @@ if (existsSync(envFile)) loadEnvFile(envFile);
 
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
-const MAX_BODY_BYTES = 32 * 1024;
+const MAX_BODY_BYTES = 96 * 1024;
 const apiHandlers = new Map([
   ["GET /api/health", healthHandler],
   ["GET /api/config", configHandler],
@@ -28,6 +29,8 @@ const apiHandlers = new Map([
   ["POST /api/auth", accountHandler],
   ["GET /api/auth-callback", callbackHandler],
   ["GET /api/workspaces", workspacesHandler],
+  ["GET /api/conversations", conversationsHandler],
+  ["POST /api/conversations", conversationsHandler],
   ["POST /api/workspaces", workspacesHandler],
   ["GET /api/workspace-messages", workspaceMessagesHandler],
   ["GET /api/billing", billingHandler],
@@ -75,6 +78,9 @@ function apiResponse(res) {
   return {
     setHeader: (name, value) => res.setHeader(name, value),
     getHeader: name => res.getHeader(name),
+    write: chunk => res.write(chunk),
+    end: () => res.end(),
+    once: (event, fn) => res.once(event, fn),
     status(code) {
       res.statusCode = code;
       return this;
@@ -123,7 +129,7 @@ async function serveStatic(urlPath, res, method) {
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Referrer-Policy": "strict-origin-when-cross-origin",
-      "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+      "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
       "Content-Security-Policy": "default-src 'self'; connect-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; base-uri 'self'; frame-ancestors 'none'"
     });
     res.end(method === "HEAD" ? undefined : content);

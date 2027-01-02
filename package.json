@@ -8,7 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node --test",
-    "check": "node --check server.js && node --check lib/ai.js && node --check lib/supabase.js && node --check lib/workspaces.js && node --check lib/billing.js && node --check api/auth.js && node --check api/billing.js && node --check api/chat.js && node --check api/config.js && node --check api/health.js && node --check api/stripe-webhook.js && node --check api/workspace-messages.js && node --check api/workspaces.js && node --check public/app.js && node --check api/auth-callback.js && node --check lib/oidc.js && node --check lib/auth-flow.js && node --check lib/cookies.js && node --check lib/password-auth.js && node --check lib/postgres.js && node --check lib/postgres-workspaces.js"
+    "check": "node --check server.js && node --check lib/ai.js && node --check lib/supabase.js && node --check lib/workspaces.js && node --check lib/billing.js && node --check api/auth.js && node --check api/billing.js && node --check api/chat.js && node --check api/config.js && node --check api/health.js && node --check api/stripe-webhook.js && node --check api/workspace-messages.js && node --check api/workspaces.js && node --check public/app.js && node --check api/auth-callback.js && node --check lib/oidc.js && node --check lib/auth-flow.js && node --check lib/cookies.js && node --check lib/password-auth.js && node --check lib/postgres.js && node --check lib/postgres-workspaces.js && node --check api/conversations.js && node --check lib/research.js && node --check public/chat.js && node --check public/markdown.js && node --check public/landscape.js"
   },
   "engines": {
     "node": ">=20.12.0"
