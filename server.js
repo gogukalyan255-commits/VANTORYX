@@ -11,6 +11,7 @@ import chatHandler from "./api/chat.js";
 import configHandler from "./api/config.js";
 import conversationsHandler from "./api/conversations.js";
 import healthHandler from "./api/health.js";
+import profileHandler from "./api/profile.js";
 import stripeWebhookHandler from "./api/stripe-webhook.js";
 import workspaceMessagesHandler from "./api/workspace-messages.js";
 import workspacesHandler from "./api/workspaces.js";
@@ -28,6 +29,8 @@ const apiHandlers = new Map([
   ["GET /api/auth", accountHandler],
   ["POST /api/auth", accountHandler],
   ["GET /api/auth-callback", callbackHandler],
+  ["GET /api/profile", profileHandler],
+  ["POST /api/profile", profileHandler],
   ["GET /api/workspaces", workspacesHandler],
   ["GET /api/conversations", conversationsHandler],
   ["POST /api/conversations", conversationsHandler],
