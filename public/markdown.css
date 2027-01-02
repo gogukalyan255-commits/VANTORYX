@@ -1,0 +1,127 @@
+.markdown {
+  --md-ink: #23221e;
+  --md-muted: #686862;
+  --md-green: #146b52;
+  --md-line: #e0e1da;
+  --md-paper: #fbfbf8;
+  --md-fill: #f2f3ee;
+  --md-keyword: #7750a4;
+  --md-value: #96501e;
+  --md-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--md-ink);
+  font-size: 1rem;
+  line-height: 1.72;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+[data-theme="dark"] .markdown {
+  --md-ink: #efeee8;
+  --md-muted: #adafa6;
+  --md-green: #82d9b2;
+  --md-line: #393c36;
+  --md-paper: #1d201d;
+  --md-fill: #282c27;
+  --md-keyword: #cbadf3;
+  --md-value: #efb685;
+}
+
+.markdown :is(p, ul, ol, blockquote, figure, hr, .md-table) { margin: 1em 0; }
+.markdown p { white-space: pre-line; }
+.markdown :is(h2, h3, h4, h5, h6) {
+  color: inherit;
+  font-weight: 650;
+  font-size: 1.04em;
+  line-height: 1.35;
+  letter-spacing: -.018em;
+  margin: 1.55em 0 .65em;
+  text-wrap: pretty;
+}
+.markdown h2 { font-size: 1.38em; }
+.markdown h3 { font-size: 1.17em; }
+.markdown :is(h2, h3, h4, h5, h6) + :is(p, ul, ol) { margin-top: 0; }
+.markdown strong { font-weight: 650; }
+.markdown hr { border: 0; border-top: 1px solid var(--md-line); margin-block: 1.55em; }
+.markdown a { color: var(--md-green); text-underline-offset: .19em; text-decoration: underline; }
+.markdown a:hover { text-decoration-thickness: 2px; }
+.markdown :focus-visible { outline: 2px solid var(--md-green); outline-offset: -2px; }
+.markdown a:focus-visible { outline-offset: 2px; }
+.markdown :is(ol, ul) { padding-inline-start: 1.55em; }
+.markdown li { padding-inline-start: .25em; }
+.markdown li + li { margin-top: .42em; }
+.markdown li::marker { color: var(--md-green); font-weight: 600; }
+.markdown li :is(ol, ul) { margin: .32em 0; }
+.markdown blockquote {
+  border-inline-start: 3px solid var(--md-green);
+  padding-inline-start: 1.05em;
+  color: var(--md-muted);
+}
+.markdown > :first-child, .markdown :is(li, blockquote) > :first-child { margin-top: 0; }
+.markdown > :last-child, .markdown :is(li, blockquote) > :last-child { margin-bottom: 0; }
+.markdown code {
+  font: .88em/1.55 var(--md-mono);
+  padding: .14em .35em;
+  border-radius: .32em;
+  background: var(--md-fill);
+  color: var(--md-ink);
+}
+
+.markdown .md-code, .markdown .md-table {
+  max-width: 100%;
+  border: 1px solid var(--md-line);
+  background: var(--md-paper);
+  border-radius: 13px;
+  overflow: hidden;
+}
+.markdown .md-code figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8em;
+  padding: 5px 8px 5px 16px;
+  font: 500 12px/1.5 var(--md-mono);
+  background: var(--md-fill);
+  color: var(--md-muted);
+  border-bottom: 1px solid var(--md-line);
+}
+.markdown .md-copy {
+  cursor: pointer;
+  background: transparent;
+  font: 550 12px/1.5 system-ui, sans-serif;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 7px;
+  color: var(--md-ink);
+}
+.markdown .md-copy:hover { background: var(--md-paper); color: var(--md-green); }
+.markdown .md-code pre {
+  font: .85em/1.68 var(--md-mono);
+  margin: 0;
+  padding: 16px 18px;
+  white-space: pre;
+  overflow: auto;
+  tab-size: 2;
+}
+.markdown pre code { font: inherit; padding: 0; background: none; }
+.markdown .md-comment { color: var(--md-muted); font-style: italic; }
+.markdown .md-value { color: var(--md-value); }
+.markdown .md-string { color: var(--md-green); }
+.markdown .md-keyword { color: var(--md-keyword); font-weight: 600; }
+
+.markdown .md-table { overflow-x: auto; }
+.markdown table { border-collapse: collapse; width: 100%; font-size: .92em; line-height: 1.5; }
+.markdown :is(th, td) { padding: .72em 1em; min-width: 7em; vertical-align: top; }
+.markdown th { background: var(--md-fill); font-weight: 600; }
+.markdown td { border-top: 1px solid var(--md-line); }
+.markdown .md-left { text-align: start; }
+.markdown .md-right { text-align: end; font-variant-numeric: tabular-nums; }
+.markdown .md-center { text-align: center; }
+
+@media (max-width: 540px) {
+  .markdown { font-size: .96rem; }
+  .markdown .md-code pre { padding: 13px; }
+  .markdown .md-copy { min-height: 36px; }
+  .markdown :is(th, td) { padding: .65em .8em; }
+}

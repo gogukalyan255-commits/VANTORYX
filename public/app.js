@@ -1,9 +1,3 @@
-const form = document.querySelector("#chat-form");
-const input = document.querySelector("#prompt");
-const sendButton = document.querySelector("#send");
-const messagesEl = document.querySelector("#messages");
-const welcome = document.querySelector("#welcome");
-const statusText = document.querySelector("#service-status");
 const accountButton = document.querySelector("#account-button");
 const accountDialog = document.querySelector("#account-dialog");
 const accountMessage = document.querySelector("#account-message");
@@ -29,7 +23,7 @@ const subscriptionSummary = document.querySelector("#subscription-summary");
 const planOptions = document.querySelector("#plan-options");
 const manageSubscriptionButton = document.querySelector("#manage-subscription");
 
-let history = [];
+
 let authMode = "login";
 let accountReady = false;
 let config = { accountsEnabled: false, billingEnabled: false, plans: [] };
@@ -38,15 +32,6 @@ let workspaces = [];
 let activeWorkspaceId = null;
 let isPro = false;
 let busy = false;
-
-function addMessage(role, content, extraClass = "") {
-  const node = document.createElement("div");
-  node.className = `message ${role} ${extraClass}`.trim();
-  node.textContent = content;
-  messagesEl.appendChild(node);
-  node.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  return node;
-}
 
 function setAccountMessage(text = "", kind = "") {
   accountMessage.textContent = text;
@@ -63,16 +48,6 @@ async function requestJson(url, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "The request could not be completed.");
   return data;
-}
-
-async function checkHealth() {
-  try {
-    const data = await requestJson("/api/health");
-    statusText.textContent = data.aiConfigured ? "Free AI enabled" : "AI service unavailable";
-    document.querySelector(".status-dot").classList.toggle("ok", Boolean(data.aiConfigured));
-  } catch {
-    statusText.textContent = "Service unavailable";
-  }
 }
 
 function showPassword(visible) {
@@ -95,7 +70,7 @@ function updateAuthForm() {
   } else if (!emailEnabled) {
     authIntro.textContent = "Choose an available provider. Email and password sign-in is unavailable.";
   } else if (!socialEnabled) {
-    authIntro.textContent = "Use your email and password. Google and Microsoft are unavailable.";
+    authIntro.textContent = "Use your email and password to access your chats.";
   } else if (signingUp) {
     authIntro.textContent = "Choose a provider or create an account with your email.";
   } else if (methods.google && methods.azure) {
@@ -106,11 +81,13 @@ function updateAuthForm() {
   for (const button of providerButtons) {
     const enabled = Boolean(methods[button.dataset.provider]);
     button.disabled = busy || !enabled;
+    button.hidden = !enabled;
     button.title = enabled ? "" : "This sign-in method is unavailable.";
   }
   continueGuest.hidden = emailEnabled || socialEnabled;
   document.querySelector("#email-unavailable").hidden = emailEnabled;
   authForm.hidden = !emailEnabled;
+  document.querySelector(".auth-divider").hidden = !socialEnabled;
   document.querySelector(".auth-divider").textContent = socialEnabled ? "or use email" : "Email and password";
   authModeToggle.hidden = !canSignUp;
   for (const control of [authModeToggle, authSubmit, authEmail, authPassword, passwordToggle]) {
@@ -137,8 +114,8 @@ function updateSignedInPanel() {
   accountTitle.textContent = "Your account";
   document.querySelector("#signed-in-email").textContent = signedInUser.email || "Microsoft account";
   const storageEnabled = config.storageEnabled !== false;
-  workspaceBar.hidden = !storageEnabled;
-  workspaceForm.hidden = !storageEnabled;
+  workspaceBar.hidden = !storageEnabled || workspaces.length < 2;
+  workspaceForm.hidden = !storageEnabled || (!isPro && workspaces.length > 0);
   if (!storageEnabled) {
     subscriptionSummary.textContent = "Workspace storage is unavailable. Your chats won’t be saved.";
     planOptions.hidden = manageSubscriptionButton.hidden = true;
@@ -157,7 +134,7 @@ function updateSignedInPanel() {
     workspaceName.placeholder = "Workspace name";
   }
 
-  planOptions.hidden = isPro;
+  planOptions.hidden = isPro || !config.billingEnabled;
   manageSubscriptionButton.hidden = !isPro;
   for (const button of document.querySelectorAll("[data-plan]")) {
     const plan = config.plans.find((item) => item.id === button.dataset.plan);
@@ -169,21 +146,7 @@ function updateSignedInPanel() {
 
 async function loadWorkspaceMessages(workspaceId) {
   activeWorkspaceId = workspaceId;
-  history = [];
-  messagesEl.replaceChildren();
-  if (!workspaceId) {
-    welcome.hidden = false;
-    return;
-  }
-  try {
-    const data = await requestJson(`/api/workspace-messages?workspace_id=${encodeURIComponent(workspaceId)}`);
-    history = (data.messages || []).map(({ role, content }) => ({ role, content }));
-    for (const message of history) addMessage(message.role, message.content);
-    welcome.hidden = history.length > 0;
-  } catch (error) {
-    welcome.hidden = true;
-    addMessage("assistant", error.message, "error");
-  }
+  await switchWorkspace();
 }
 
 async function loadWorkspaces() {
@@ -191,6 +154,7 @@ async function loadWorkspaces() {
     workspaceBar.hidden = true;
     workspaces = [];
     activeWorkspaceId = null;
+    await switchWorkspace();
     return;
   }
   const data = await requestJson("/api/workspaces");
@@ -233,42 +197,6 @@ async function loadConfig() {
     updateSignedInPanel();
   } catch {
     config = { accountsEnabled: false, billingEnabled: false, plans: [] };
-  }
-}
-
-async function submitPrompt(text) {
-  const clean = text.trim();
-  if (!clean || sendButton.disabled) return;
-  welcome.hidden = true;
-  addMessage("user", clean);
-  history.push({ role: "user", content: clean });
-  input.value = "";
-  sendButton.disabled = true;
-  sendButton.querySelector("span").textContent = "Thinking";
-  const loading = addMessage("assistant", "NEXUS is working…");
-
-  try {
-    const response = await fetch("/api/chat", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: history.slice(-20), ...(signedInUser && activeWorkspaceId ? { workspaceId: activeWorkspaceId } : {}) })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(data.error || "The request could not be completed.");
-    loading.textContent = data.answer;
-    history.push({ role: "assistant", content: data.answer });
-    if (signedInUser && activeWorkspaceId && !data.saved) {
-      addMessage("assistant", "This reply could not be saved to your workspace. You can still copy it from this page.", "error");
-    }
-  } catch (error) {
-    loading.classList.add("error");
-    loading.textContent = error.message || "Something went wrong. Please try again.";
-    history.pop();
-  } finally {
-    sendButton.disabled = false;
-    sendButton.querySelector("span").textContent = "Send";
-    input.focus();
   }
 }
 
@@ -325,6 +253,7 @@ async function submitAccount(event) {
       signedInUser = data.user;
       setAccountMessage("Signed in.", "success");
       await loadWorkspaces();
+      accountDialog.close();
     }
   } catch (error) {
     setAccountMessage(error.message, "error");
@@ -391,7 +320,7 @@ async function openSubscriptionManager() {
   }
 }
 
-accountButton.addEventListener("click", () => accountDialog.showModal());
+accountButton.addEventListener("click", () => { if (!accountDialog.open) accountDialog.showModal(); });
 document.querySelector("#account-close").addEventListener("click", () => accountDialog.close());
 continueGuest.addEventListener("click", () => accountDialog.close());
 accountDialog.addEventListener("close", () => {
@@ -425,9 +354,7 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
     isPro = false;
     workspaces = [];
     activeWorkspaceId = null;
-    history = [];
-    messagesEl.replaceChildren();
-    welcome.hidden = false;
+    await switchWorkspace();
     workspaceBar.hidden = true;
     setAccountMessage("Signed out.", "success");
     updateSignedInPanel();
@@ -439,26 +366,6 @@ for (const button of document.querySelectorAll("[data-plan]")) {
   button.addEventListener("click", () => startCheckout(button.dataset.plan));
 }
 manageSubscriptionButton.addEventListener("click", openSubscriptionManager);
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  submitPrompt(input.value);
-});
-
-input.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" && !event.shiftKey) {
-    event.preventDefault();
-    form.requestSubmit();
-  }
-});
-
-document.querySelectorAll("[data-prompt]").forEach((button) => {
-  button.addEventListener("click", () => {
-    input.value = button.dataset.prompt;
-    input.focus();
-    input.setSelectionRange(input.value.length, input.value.length);
-  });
-});
 
 async function initialize() {
   const current = new URL(window.location.href);
@@ -472,7 +379,7 @@ async function initialize() {
     if (legacy) current.hash = "";
     window.history.replaceState({}, "", current.href);
   }
-  checkHealth();
+
   await loadConfig();
   let syncFailed = false;
   try {
@@ -481,10 +388,12 @@ async function initialize() {
     syncFailed = true;
   } finally {
     accountReady = true;
+    if (!chatReady) await switchWorkspace();
     updateSignedInPanel();
   }
   if (syncFailed && signedInUser) {
     workspaceBar.hidden = true;
+    await switchWorkspace();
     setAccountMessage("You’re signed in, but your workspaces could not load. Reload to try again.", "error");
   } else if (auth === "success" && signedInUser) {
     setAccountMessage("Signed in successfully.", "success");
@@ -513,5 +422,3 @@ window.addEventListener("pageshow", (event) => {
     updateAuthForm();
   }
 });
-
-initialize();

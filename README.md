@@ -2,6 +2,14 @@
 
 VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous free endpoint. Sign-in supports email and password, Google, and Microsoft. The Vercel deployment uses its connected Prisma Postgres database for accounts and private saved workspaces.
 
+## Chat with Nexus
+
+- Select **New chat** to start a conversation. Search titles with Ctrl/Cmd + K, or open a chat’s menu to pin, rename or delete it. Signed-in Postgres accounts support multiple chats per workspace. Each chat loads the most recent 100 messages. Existing messages are preserved in **Previous chat**. Guest history is stored in this browser, subject to local storage limits.
+- **Temporary** skips local and workspace history. AI Horde volunteer workers still process the conversation, including attached text. Avoid sending sensitive or private information. The last 20 messages up to 16,000 characters are used for context.
+- The **Nexus** menu changes the response style. The composer accepts text, Markdown, CSV and source files up to 10,000 characters. Dictation and read-aloud depend on browser support. Dictation can use an external speech service.
+- **Research** searches English Wikipedia with a question of up to 400 characters, provides linked sources and sends matching excerpts to the AI. When AI workers are unavailable you may see the source excerpts directly. This mode does not search the entire web.
+- Stop a pending reply, retry a failed request, copy an answer or code block, or download a Markdown transcript. Streamed text may arrive all at once depending on the free worker. The first request to a workspace applies additive Postgres schema changes automatically.
+
 ## Run locally
 
 Requirements: Node.js 20.12 or newer.
