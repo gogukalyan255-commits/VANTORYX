@@ -40,7 +40,7 @@ function openPlans() {
   if (!panel.open) panel.showModal();
   panel.scrollTop = 0;
 }
-for (const id of ["show-plans", "guest-plans", "account-plans"]) document.getElementById(id).onclick = openPlans;
+for (const id of ["show-plans", "guest-plans", "account-plans", "hub-plans"]) document.getElementById(id).onclick = openPlans;
 monthly.onclick = () => { yearly = false; renderEstimate(); };
 annual.onclick = () => { yearly = true; renderEstimate(); };
 for (const card of cards) card.onclick = () => {
@@ -54,5 +54,5 @@ document.getElementById("close-plans").onclick = () => panel.close();
 panel.addEventListener("click", event => { if (event.target === panel) panel.close(); });
 account.onclick = () => {
   panel.close();
-  if (!accountDialog.open) accountButton.click();
+  accountHub.open("identity");
 };

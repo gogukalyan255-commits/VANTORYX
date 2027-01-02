@@ -60,6 +60,7 @@ const promptBox = $("prompt"), feed = $("feed"), log = $("messages"), stage = $(
 const dialog = $("tool-dialog"), body = $("dialog-content");
 const mobile = matchMedia("(max-width:800px)");
 let chatReady = false, chats = [], transcript = [], selectedId = null, temporary = false, research = false;
+let loadingAccount = true;
 let epoch = 0, controller, fileData, noticeTimer, recording;
 function readLocal(key, fallback) {
   try { return JSON.parse(localStorage.getItem("vantoryx."+key)) ?? fallback; } catch { return fallback; }
@@ -101,6 +102,17 @@ const prompts = {
 function fillPrompt(text) {
   dialog.close(); promptBox.value = text; resize(); promptBox.focus();
 }
+function restoreQuestion(text, useResearch) {
+  // Saved turns use the same attachment marker as the chat request.
+  const marker = /\n\n\[Attached text: ([^\r\n\]]{0,90})\]\n/.exec(text);
+  clearFile();
+  if (marker && marker.index > 0) {
+    showAttachment(marker[1], text.slice(marker.index + marker[0].length));
+    text = text.slice(0, marker.index);
+  }
+  setResearch(useResearch);
+  fillPrompt(text);
+}
 function library(category="Write") {
   const tabs = element("div","tabs");
   for (const name of Object.keys(prompts)) {
@@ -123,7 +135,8 @@ function settings() {
     tab.setAttribute("aria-pressed",document.documentElement.dataset.theme===theme);
     tabs.append(tab);
   }
-  showDialog("Settings",element("strong","","Appearance"),tabs,element("p","","Choose a response style in the Nexus menu. Press Enter to send and Shift + Enter for a new line."),
+  const sendHelp = mobile.matches ? "Tap the arrow to send. Enter adds a new line." : "Press Enter to send and Shift + Enter for a new line.";
+  showDialog("Settings",element("strong","","Appearance"),tabs,element("p","","Choose a response style in the Nexus menu. "+sendHelp),
     button("Account details",()=>{dialog.close();accountButton.click();},"user"),
     button("Plans & payments",()=>{dialog.close();$("show-plans").click();},"card"),
     button("Privacy and sources",about,"private"));
@@ -136,7 +149,7 @@ function about() {
     element("p","","Dictation uses your browser’s speech service when available. It may send audio to a speech provider."));
 }
 $("settings").onclick = settings; $("about").onclick = about;
-$("profile").onclick = ()=>{closeSidebar();accountButton.click();};
+$("profile").onclick = ()=>accountHub.open("workspace");
 function styleMenu(open) {
   $("styles").hidden = !open;
   $("model").setAttribute("aria-expanded",open);
@@ -198,9 +211,21 @@ function chatOptions(chat) {
     button("Rename",()=>{
       const field=element("input");field.value=chat.title;field.maxLength=100;field.setAttribute("aria-label","Chat title");
       const actions=element("div","dialog-actions");
-      const save=button("Save",()=>field.value.trim()&&change(chat,"rename",{title:field.value.trim()}),null,"primary-button");
-      field.onkeydown=e=>{if(e.key==="Enter")save.click();};actions.append(cancel(),save);
-      showDialog("Rename chat",field,actions);field.select();
+      const note=element("p","error","Enter a chat title.");
+      note.id="rename-note";note.setAttribute("role","status");field.setAttribute("aria-describedby",note.id);
+      const save=button("Save",async()=>{
+        save.disabled=field.disabled=true;
+        try {await change(chat,"rename",{title:field.value.trim()});}
+        finally {field.disabled=false;field.oninput();}
+      },null,"primary-button");
+      field.oninput=()=>{
+        const title=field.value.trim();
+        note.hidden=Boolean(title);
+        field.setAttribute("aria-invalid",!title);
+        save.disabled=!title||title===chat.title;
+      };
+      field.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing)save.click();};actions.append(cancel(),save);
+      field.oninput();showDialog("Rename chat",field,note,actions);field.select();
     },"pen"),
     button("Delete",()=>{
       const actions=element("div","dialog-actions");
@@ -240,7 +265,11 @@ function startChat(temp=false) {
   if(legacy()&&!temp) {temporary=true;$("temporary").setAttribute("aria-pressed","true");$("temporary-note").hidden=false;}
   resize();promptBox.focus();
 }
-$("new-chat").onclick=()=>startChat();
+$("new-chat").onclick=()=>{
+  const empty=stage.classList.contains("fresh")&&!promptBox.value&&!fileData;
+  startChat();
+  if(empty) notify("New chat ready.");
+};
 $("temporary").onclick=()=>{if(temporary&&legacy())switchWorkspace();else startChat(!temporary);};
 async function openChat(chat) {
   resetChat();const version=epoch;selectedId=chat.id;chatReady=false;resize();redrawList();
@@ -253,7 +282,10 @@ async function openChat(chat) {
   finally {if(version===epoch){chatReady=true; resize();}}
 }
 async function switchWorkspace() {
-  resetChat();const version=epoch;chatReady=false;chats=[];redrawList();
+  // During startup the user may already be typing or reading an attachment.
+  // A deliberate workspace or account switch still clears the previous draft.
+  if(!loadingAccount) resetChat();
+  const version=epoch;chatReady=false;chats=[];redrawList();
   $("profile-name").textContent=signedInUser?.email|| (signedInUser?"Account":"Guest");
   $("profile-note").textContent=signedInUser?(activeWorkspaceId?"Synced workspace":"History unavailable"):"Local history";
   $("avatar").replaceChildren(signedInUser?.email?.[0]?.toUpperCase()||icon("user"));
@@ -262,7 +294,7 @@ async function switchWorkspace() {
     if(cloud()) {
       const data=await requestJson(chatPath());
       if(version===epoch) chats=data.conversations;
-    } else if(legacy()) {
+    } else if(legacy()&&!temporary) {
       const data=await requestJson("/api/workspace-messages?workspace_id="+encodeURIComponent(activeWorkspaceId));
       if(version===epoch) {transcript=data.messages;render();jump();}
     } else if(!signedInUser) {
@@ -321,7 +353,7 @@ function message(row,index) {
   },"voice","icon-btn"));
   if(index===transcript.length-1&&index>0&&!legacy()&&!controller) {
     actions.append(button("Regenerate answer",()=>sendMessage(transcript[index-1].content,true,Boolean(row.sources?.length)),"retry","icon-btn"));
-    actions.append(button("Reuse question",()=>fillPrompt(transcript[index-1].content),"pen","icon-btn"));
+    actions.append(button("Reuse question",()=>restoreQuestion(transcript[index-1].content,Boolean(row.sources?.length)),"pen","icon-btn"));
   }
   el.append(actions);return el;
 }
@@ -348,7 +380,7 @@ function resize() {
   $("counter").textContent=promptBox.value.length>limit*.8?promptBox.value.length+"/"+limit:"";
   const send=$("send"), label=controller?"Stop generating":"Send message";
   if(send.title!==label){send.title=label;send.setAttribute("aria-label",label);send.replaceChildren(icon(controller?"stop":"up"));}
-  send.disabled=!controller&&(!chatReady||!promptBox.value.trim()||promptBox.value.length>limit);
+  send.disabled=!controller&&(loadingAccount||!chatReady||!promptBox.value.trim()||promptBox.value.length>limit);
 }
 promptBox.oninput=resize;
 promptBox.onkeydown=e=>{
@@ -356,6 +388,9 @@ promptBox.onkeydown=e=>{
 };
 function clearFile() {
   fileData=null;$("file").value="";$("attachment").hidden=true;resize();
+}
+function showAttachment(name,text) {
+  fileData={name,text};$("file-name").textContent=name||"Attached text";$("attachment").hidden=false;
 }
 $("attach").onclick=()=>$("file").click();
 $("attachment").querySelector("button").onclick=clearFile;
@@ -368,7 +403,7 @@ $("file").onchange=async e=>{
     if(epoch!==version)return;
     if(!text.trim()||text.includes("\0")||text.length>10000)return notify("Choose a readable text file of up to 10,000 characters.");
     const name=file.name.slice(0,90).replace(/[\r\n\]]/g,"");
-    fileData={name,text};$("file-name").textContent=name;$("attachment").hidden=false;
+    showAttachment(name,text);
     promptBox.focus();
   } catch {notify("This file could not be read.");}
 };
@@ -458,7 +493,7 @@ async function sendMessage(text,regenerate=false,useResearch=research) {
     problem.append(element("p","note",current.signal.aborted?"Reply stopped.":error.message||"Could not connect to Nexus."));
     if(partial)problem.prepend(element("p","answer-text",partial));
     const actions=element("div","message-actions");
-    actions.append(button("Retry",()=>sendMessage(text,regenerate,useResearch),"retry","secondary-button"),button("Edit question",()=>{render();fillPrompt(text);},"pen","secondary-button"));
+    actions.append(button("Retry",()=>sendMessage(text,regenerate,useResearch),"retry","secondary-button"),button("Edit question",()=>{render();restoreQuestion(text,useResearch);},"pen","secondary-button"));
     problem.append(actions);log.append(problem);jump();
   } finally {
     if(version===epoch){controller=null;resize();if(!mobile.matches&&!dialog.open&&!accountDialog.open)promptBox.focus();}
@@ -467,7 +502,7 @@ async function sendMessage(text,regenerate=false,useResearch=research) {
 $("chat-form").onsubmit=e=>{
   e.preventDefault();
   if(controller){controller.abort();return;}
-  if(!chatReady||!promptBox.value.trim())return;
+  if(loadingAccount||!chatReady||!promptBox.value.trim())return;
   if(promptBox.value.length>(research?400:6000))return notify("Shorten your question or turn off Research.");
   const text=promptBox.value.trim()+(fileData?"\n\n[Attached text: "+fileData.name+"]\n"+fileData.text:"");
   if(text.length>16000)return notify("Shorten the question or attachment to 16,000 characters combined.");
@@ -478,6 +513,6 @@ document.addEventListener("keydown",e=>{
   if(e.key==="Escape"){styleMenu(false);closeSidebar();if(controller)controller.abort();}
   if(!(e.ctrlKey||e.metaKey))return;
   if(e.key.toLowerCase()==="k"){e.preventDefault();searchChats();}
-  if(e.key.toLowerCase()==="o"&&e.shiftKey){e.preventDefault();startChat();}
+  if(e.key.toLowerCase()==="o"&&e.shiftKey){e.preventDefault();$("new-chat").click();}
 });
-initialize();
+initialize().finally(()=>{loadingAccount=false;resize();});

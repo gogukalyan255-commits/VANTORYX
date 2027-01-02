@@ -1,0 +1,118 @@
+/* The account entry and workspace share a built-in landscape, even offline. */
+#profile,#profile:hover,.hub-cover,#quick-account{
+  --cover-shade:linear-gradient(90deg,#103d39e8, #103d39ba 34%, #103d3910 72%);
+  color:white;background:#123f39 var(--cover-shade) center/cover;
+  background-image:var(--cover-shade),url("/account-cover.svg");
+  background-position:center,64% center
+}
+#profile,#profile:hover{
+  --cover-shade:linear-gradient(90deg,#113f39 2%,#113f39db 39%,#113f3980 65%,transparent 90%);
+  flex:none;height:75px;gap:9px;margin:0 0 7px;padding:0 12px;border:0;border-radius:16px;
+  box-shadow:inset 0 0 0 1px #17382e1c;transition:filter .15s
+}
+#profile:hover,#quick-account:hover{filter:brightness(1.1)}
+#profile-name{font-size:15px;font-weight:600;color:white;letter-spacing:-.25px}
+.profile-meta{color:#eefbf6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.profile-arrow{background:#0e342f8c;border-radius:50%;transform:rotate(-90deg);padding:3px}
+.profile-arrow svg{width:15px;height:15px}
+#avatar,#hub-avatar{display:grid;place-items:center;border:1px solid #ffffff4d;background:#f4fef62b;color:white;border-radius:50%}
+#quick-account{display:none;flex:none;width:35px;height:35px;border-radius:12px;background-position:center,77% center;--cover-shade:linear-gradient(#113f3977,#113f39a6)}
+.collapsed #quick-account{display:inline-flex}
+#account-dialog{width:min(780px,calc(100% - 28px));max-height:93dvh;overscroll-behavior:contain;scrollbar-width:thin}
+#account-dialog .account-card{padding:0}
+.hub-cover{height:138px;padding:0 34px;display:flex;align-items:center;gap:17px;isolation:isolate}
+#hub-avatar{width:62px;height:62px;flex:none;font-size:27px;font-weight:500}
+#hub-avatar svg{width:28px;height:28px}
+.hub-identity{min-width:0;max-width:44%;display:flex;flex-direction:column;gap:6px}
+#hub-name{font:normal 33px/1.14 Georgia,serif;letter-spacing:-.9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#hub-summary{font-size:13px;color:#e3f2e7}
+#account-close{background:#163e39b0;color:white;border-radius:50%;right:16px;top:15px}
+#account-close:hover{background:#163e39}
+#account-close:focus-visible{outline-color:white}
+.hub-nav{display:flex;align-items:stretch;margin:0;border-bottom:1px solid var(--edge);padding:0 31px;gap:26px}
+.hub-nav button{position:relative;font-size:14px;color:var(--secondary);font-weight:500;border-radius:0;gap:8px;padding:15px 2px}
+.hub-nav svg,.account-link svg{width:17px;height:17px}
+.hub-nav button:hover,.hub-nav button[aria-pressed=true]{color:var(--accent)}
+.hub-nav button[aria-pressed=true]::after{content:"";position:absolute;bottom:-1px;left:0;right:0;height:2px;background:var(--accent)}
+#hub-plans{margin-left:auto}
+.hub-page{padding:26px 33px 30px}
+#account-dialog .hub-page h2{font-size:28px;letter-spacing:-.85px;margin:0;line-height:1.25}
+#account-dialog .hub-page p{font-size:13px;margin:5px 0;color:var(--secondary)}
+#account-dialog #account-message{margin:15px 32px 0;padding:11px 14px;background:var(--tint);border-radius:12px;font-size:13px}
+#account-dialog #account-message.error{background:var(--fill)}
+.hub-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.hub-row>div{min-width:0}
+#desk-new{border-radius:24px;min-height:38px;padding:9px 16px;font-size:13px}
+#desk-new svg{width:16px;height:16px}
+.desk-grid{display:grid;grid-template-columns:1.28fr 1fr;gap:22px;margin:16px auto 24px}
+.draft-card{background:var(--side);border:1px solid var(--edge);border-radius:17px;display:flex;flex-direction:column;gap:8px;padding:16px 17px 10px}
+.draft-card label,.recents-heading{font-weight:600;letter-spacing:-.15px}
+#desk-draft{width:100%;min-height:83px;flex:1;resize:none;padding:0;line-height:1.6;background:transparent;border:none;font-size:14px}
+#desk-draft::placeholder{color:var(--muted)}
+#desk-draft:focus-visible{outline:none}
+.draft-card:focus-within{border-color:var(--accent)}
+.draft-card .hub-row{border-top:1px solid var(--edge);padding-top:4px}
+#desk-continue{font-size:13px}
+#draft-status{font-size:12px;color:var(--muted)}
+.desk-tools{display:grid;gap:3px}
+.desk-tools .option{padding:9px 11px;gap:13px;border-radius:14px}
+.desk-tools svg{box-sizing:content-box;padding:10px;border-radius:12px;color:var(--accent);background:var(--mint)}
+.desk-tools small{margin-top:1px}
+#desk-recents{margin-top:9px}
+#desk-recents p{background:var(--bg);border:1px dashed var(--line);padding:14px;border-radius:12px}
+#desk-recents .option{font-size:13px;border-bottom:1px solid var(--edge);border-radius:0;padding:9px 2px}
+#desk-recents .option:last-child{border:0}
+#hub-identity{max-width:570px;margin:auto}
+#hub-identity:has(#auth-panel:not([hidden])){max-width:470px}
+#account-dialog .profile-heading{margin-top:17px}
+#account-id{font-family:ui-monospace,monospace;font-size:12px}
+#password-options{margin:4px 0 18px;border:1px solid var(--edge);border-radius:11px;padding:12px 15px}
+#password-options summary{cursor:pointer;font-weight:550;font-size:13px}
+#password-status{font-size:13px}
+#hub-preferences h3{font-size:14px;margin:20px 0 9px}
+.hub-options{display:flex;gap:10px}
+.hub-options button{flex:1;border:1px solid var(--line);min-height:50px;font-size:14px;font-weight:500;border-radius:14px}
+.hub-options button:hover,.hub-options button[aria-pressed=true]{background:var(--tint);border-color:var(--accent);color:var(--accent)}
+.theme-sample{width:24px;height:18px;border-radius:5px;border:1px solid var(--line);box-shadow:inset 7px 0 #87988e55}
+.theme-sample.day{background:white}
+.theme-sample.night{background:#182421}
+#account-dialog #style-description{margin-top:12px}
+#desk-privacy{margin-top:25px;font-size:13px}
+@media(max-width:800px){#quick-account{display:inline-flex}}
+@media(max-width:640px){
+  #account-dialog{width:calc(100% - 20px);max-width:none;max-height:95dvh;border-radius:19px}
+  .hub-cover{height:106px;gap:11px;padding:0 19px;--cover-shade:linear-gradient(90deg,#103d39f2,#103d399e 48%,#103d3900 94%)}
+  #hub-avatar{width:43px;height:43px;font-size:20px}
+  #hub-avatar svg{width:21px;height:21px}
+  #hub-name{font-size:24px}
+  .hub-identity{max-width:calc(100% - 97px);gap:3px}
+  #hub-summary{font-size:11px}
+  #account-close{right:9px;top:10px}
+  .hub-nav{padding:0 13px;justify-content:space-between;gap:2px}
+  .hub-nav button{font-size:12px;flex-direction:column;gap:4px;padding:11px 3px}
+  #hub-plans{margin:0}
+  .hub-page{padding:21px 18px}
+  #account-dialog .hub-page h2{font-size:23px;letter-spacing:-.6px}
+  #account-dialog #account-message{margin:12px 18px 0}
+  #account-dialog #desk-stats{font-size:12px}
+  #desk-new{padding:7px 12px;min-height:35px;gap:5px;font-size:12px}
+  .hub-row{gap:8px}
+  .desk-grid{grid-template-columns:1fr;gap:14px;margin:10px 0 20px}
+  #desk-draft{min-height:70px;font-size:16px}
+  .desk-tools{grid-template-columns:repeat(3,1fr);gap:6px}
+  .desk-tools .option{flex-direction:column;text-align:center;gap:6px;font-size:12px;line-height:1.3;padding:4px 2px}
+  .desk-tools small{display:none}
+  .desk-tools svg{padding:9px}
+  .hub-options{gap:7px}
+  .hub-options button{font-size:12px;flex-direction:column;gap:6px;padding:9px 2px}
+  #hub-identity input{font-size:16px}
+  #account-id{font-size:11px}
+}
+@media(max-width:390px){
+  .topbar{gap:3px;padding:0 8px}
+  #account-button{padding:6px 11px}
+  #quick-account{width:31px;height:31px}
+  #account-dialog .hub-page h2{font-size:21px}
+  .hub-nav button{font-size:11px}
+  .profile-meta{font-size:10.5px}
+}

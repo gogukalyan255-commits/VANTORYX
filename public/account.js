@@ -22,9 +22,10 @@ const profilePanel = (() => {
     get("details-avatar").textContent = initial;
     get("details-name").textContent = name;
     get("signed-in-email").textContent = email || "No email shared";
-    get("profile-name").textContent = details?.displayName || email || name;
+    get("profile-name").textContent = name;
     get("avatar").textContent = initial;
     get("login-method").textContent = providers[details?.provider] || "—";
+    get("account-id").textContent = owner;
     const date = details?.createdAt && new Date(details.createdAt);
     get("member-since").textContent = date && Number.isFinite(date.valueOf())
       ? date.toLocaleDateString(undefined, {day:"numeric", month:"short", year:"numeric"}) : "—";
@@ -33,6 +34,7 @@ const profilePanel = (() => {
     get("profile-count-row").hidden = !config.conversationsEnabled || !activeWorkspaceId || !chatReady;
     get("profile-count").textContent = String(chats.length);
     form.hidden = !details?.editable;
+    accountHub.sync(name, details?.editable && details?.provider === "email");
     save.disabled = !!request || !details?.editable || field.value.trim() === details.displayName;
   }
 
@@ -72,9 +74,9 @@ const profilePanel = (() => {
       field.value = "";
       message("");
       form.hidden = true;
-      for (const key of ["signed-in-email","details-avatar","details-name","login-method","member-since","profile-space","profile-count","profile-plan"]) get(key).textContent = "";
+      for (const key of ["signed-in-email","details-avatar","details-name","login-method","member-since","profile-space","profile-count","profile-plan","account-id"]) get(key).textContent = "";
     }
-    if (!id) return;
+    if (!id) { accountHub.sync(); return; }
     render();
     if (!details && !request && retry.hidden) load();
   }
