@@ -270,7 +270,7 @@ async function switchWorkspace() {
       chats=Array.isArray(stored)?stored.filter(c=>c&&typeof c.title==="string"&&Array.isArray(c.messages)):[];
     }
   } catch(error) {notify(error.message);}
-  finally {if(version===epoch){chatReady=true;redrawList();resize();}}
+  finally {if(version===epoch){chatReady=true;redrawList();resize();profilePanel.sync();}}
 }
 function saveResult(data) {
   if(temporary) return;

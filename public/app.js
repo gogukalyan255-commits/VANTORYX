@@ -114,7 +114,6 @@ function updateSignedInPanel() {
   }
 
   accountTitle.textContent = "Account details";
-  document.querySelector("#signed-in-email").textContent = signedInUser.email || "Microsoft account";
   const storageEnabled = config.storageEnabled !== false;
   workspaceBar.hidden = !storageEnabled || workspaces.length < 2;
   workspaceForm.hidden = !storageEnabled || (!isPro && workspaces.length > 0);

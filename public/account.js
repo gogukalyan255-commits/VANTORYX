@@ -71,7 +71,8 @@ const profilePanel = (() => {
       details = null;
       field.value = "";
       message("");
-      for (const key of ["signed-in-email","details-avatar","details-name","login-method","member-since","profile-space","profile-count"]) get(key).textContent = "";
+      form.hidden = true;
+      for (const key of ["signed-in-email","details-avatar","details-name","login-method","member-since","profile-space","profile-count","profile-plan"]) get(key).textContent = "";
     }
     if (!id) return;
     render();
