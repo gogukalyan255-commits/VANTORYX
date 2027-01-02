@@ -2,9 +2,6 @@
 .account-link:hover{text-decoration:underline;text-underline-offset:3px}
 .account-link svg{width:17px;height:17px}
 #guest-plans{display:flex;width:100%;margin:12px auto 0;border-top:1px solid var(--edge);border-radius:0;padding:18px 4px 0;font-size:13px;color:var(--secondary)}
-#account-dialog:has(#signed-in-panel:not([hidden])){width:min(502px,calc(100% - 26px))}
-#account-dialog h2{margin-top:2px}
-#account-dialog #account-logo{margin-bottom:8px}
 .profile-heading{display:flex;align-items:center;gap:13px;margin:24px 0 18px}
 .profile-heading>div{flex:1;min-width:0;overflow-wrap:anywhere}
 #details-name{display:block;font-size:17px;font-weight:600;letter-spacing:-.35px;line-height:1.35}

@@ -12,7 +12,9 @@ VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous f
 
 ## Account details and plan previews
 
-Open your profile to see your email, sign-in method, join date, current workspace, saved chat count and plan. On Postgres, you can save a display name or clear it to use the default. The profile API uses the signed-in session and only accepts changes to the display name. Supabase profiles are read-only.
+Use the account card at the top of the sidebar or the account icon on narrow screens. **Workspace** lets guests and members start chats, search saved conversations, try a prompt from the library and continue a draft in the main composer. Typing a draft never sends it. Preferences for appearance and response style are stored in this browser.
+
+Open **Profile** to see your email, account ID, sign-in method, join date, current workspace, saved chat count and plan. For direct Postgres email accounts, **Change password** requires your current password and a different new password of 12 to 256 characters. A successful change rotates the session in this browser and invalidates all earlier sessions. On Postgres, you can save a display name or clear it to use the default. The profile API uses the signed-in session and only accepts changes to the display name. Supabase profiles are read-only.
 
 Open **Plans & payments** from the sidebar or account panel to compare Free, Pro (US$19 monthly or US$190 yearly) and Max (US$49 monthly or US$490 yearly). The proposed annual prices cover twelve months for the cost of ten. This preview shows $0 due today. Choosing a tier leaves the current plan and access unchanged, collects no payment information and never calls checkout. The optional Supabase billing integration below is separate.
 

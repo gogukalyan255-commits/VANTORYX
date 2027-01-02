@@ -26,7 +26,8 @@ svg{display:block;flex-shrink:0}
 .icon-btn{width:34px;height:34px;flex-shrink:0;color:var(--secondary)}
 .icon-btn:hover,.side-btn:hover,#profile:hover,.chat-item:hover,.chat-item.active,.popup button:hover,.option:hover,#model:hover,#temporary:hover,#suggestions button:hover,.secondary-button:hover{background:var(--fill)}
 #shell{display:flex;height:100vh;height:100dvh;overflow:hidden}
-#sidebar{width:262px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--edge);padding:0 15px 14px}
+#sidebar{width:262px;flex-shrink:0;display:flex;flex-direction:column;background:var(--side);border-right:1px solid var(--edge);padding:0 15px 14px;overflow-y:auto;overscroll-behavior:contain}
+#sidebar>nav,#sidebar>.side-footer,#workspace-bar{flex-shrink:0}
 .brand-line,.topbar{height:74px;flex-shrink:0;display:flex;align-items:center}
 .brand-line{justify-content:space-between;padding:0 0 0 7px}
 .brand{font-size:22px;line-height:1;letter-spacing:-1px;font-weight:650;display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none}
@@ -39,6 +40,7 @@ nav{margin-top:10px;display:grid;gap:4px}
 kbd{margin-left:auto;color:var(--muted);font:11px/1.2 inherit;font-family:inherit;font-size:11px;letter-spacing:0;opacity:.76}
 #new-chat kbd{font-size:10px;display:none}
 #recent{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:11px -5px 10px;padding:0 5px}
+@media(max-height:550px){#recent{min-height:110px}}
 .caption{text-align:left;margin:19px 11px 9px;font-size:12px;color:var(--muted);font-weight:550}
 .empty{font-size:13px;line-height:1.6;color:var(--muted);padding:3px 11px;max-width:206px}
 .chat-item{display:flex;align-items:center;border-radius:9px}
@@ -184,4 +186,10 @@ dialog::backdrop{background:#12221c55;backdrop-filter:blur(3px)}
   footer{font-size:10.5px;margin:12px 0 14px}
 }
 @media(max-width:480px){:root{--pad:14px}.dialog-card{padding:23px}#style-label{display:none}#prompt{padding:0 5px}.tools{gap:6px}#research{padding:6px 10px}}
+@media(max-width:380px){
+  .tools{flex-wrap:wrap}
+  #counter:empty{display:none}
+  #counter:not(:empty){order:-1;flex-basis:100%;text-align:right}
+  #mic,#mic[hidden]+#send{margin-left:auto}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -12,7 +12,7 @@ import {
 } from "../lib/supabase.js";
 import { beginSocial, clearFlow, createFlow } from "../lib/auth-flow.js";
 import { usePostgres } from "../lib/postgres.js";
-import { ensureAccounts, issueSession, passwordAccount, revokeSession } from "../lib/password-auth.js";
+import { changePassword, ensureAccounts, issueSession, passwordAccount, revokeSession } from "../lib/password-auth.js";
 import { ensureWorkspaceSchema } from "../lib/postgres-workspaces.js";
 
 function publicUser(user) {
@@ -54,6 +54,18 @@ export default async function handler(req, res) {
 async function post(req, res) {
   const body = req.body && typeof req.body === "object" ? req.body : {};
   const action = body.action;
+  if (action === "change-password") {
+    if (!usePostgres()) return res.status(403).json({ error: "Password changes are unavailable for this account." });
+    if (["cross-site", "same-site"].includes(req.headers["sec-fetch-site"])) {
+      return res.status(403).json({ error: "Open VANTORYX to change your password." });
+    }
+    if (Object.keys(body).some(key => !["action", "currentPassword", "newPassword"].includes(key))) {
+      return res.status(400).json({ error: "Only the current and new password are needed." });
+    }
+    await changePassword(req, res, body.currentPassword, body.newPassword);
+    clearFlow(req, res);
+    return res.status(200).json({ ok: true });
+  }
   if (action === "oauth") return beginSocial(req, res, body.provider);
   if (action === "logout") {
     if (usePostgres()) {

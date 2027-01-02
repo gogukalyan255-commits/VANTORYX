@@ -42,6 +42,7 @@ function setAccountMessage(text = "", kind = "") {
 async function requestJson(url, options = {}) {
   const response = await fetch(url, {
     credentials: "same-origin",
+    ...(!options.method && typeof AbortSignal.timeout === "function" ? { signal: AbortSignal.timeout(15000) } : {}),
     ...options,
     headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) }
   });
@@ -85,7 +86,7 @@ function updateAuthForm() {
     button.title = enabled ? "" : "This sign-in method is unavailable.";
   }
   continueGuest.hidden = emailEnabled || socialEnabled;
-  document.querySelector("#email-unavailable").hidden = emailEnabled;
+  document.querySelector("#auth-retry").hidden = emailEnabled || socialEnabled;
   authForm.hidden = !emailEnabled;
   document.querySelector(".auth-divider").hidden = !socialEnabled;
   document.querySelector(".auth-divider").textContent = socialEnabled ? "or use email" : "Email and password";
@@ -105,7 +106,6 @@ function updateSignedInPanel() {
   authPanel.hidden = authenticated;
   signedInPanel.hidden = !authenticated;
   accountButton.textContent = authenticated ? "Account" : "Sign in";
-  document.querySelector("#account-logo").hidden = authenticated;
   profilePanel.sync();
 
   if (!authenticated) {
@@ -254,7 +254,7 @@ async function submitAccount(event) {
       signedInUser = data.user;
       setAccountMessage("Signed in.", "success");
       await loadWorkspaces();
-      accountDialog.close();
+      if (accountDialog.open) accountHub.open("workspace");
     }
   } catch (error) {
     setAccountMessage(error.message, "error");
@@ -321,11 +321,16 @@ async function openSubscriptionManager() {
   }
 }
 
-accountButton.addEventListener("click", () => {
-  if (!accountDialog.open) {
-    profilePanel.sync();
-    accountDialog.showModal();
-  }
+accountButton.addEventListener("click", () => accountHub.open("identity"));
+document.querySelector("#auth-retry").addEventListener("click", async event => {
+  const retry = event.currentTarget;
+  retry.disabled = true;
+  authIntro.textContent = "Checking sign-in options…";
+  await loadConfig();
+  retry.disabled = false;
+  updateSignedInPanel();
+  if (!retry.hidden) setAccountMessage("Sign-in is still unavailable. You can keep working as a guest.", "error");
+  else setAccountMessage("");
 });
 document.querySelector("#account-close").addEventListener("click", () => accountDialog.close());
 continueGuest.addEventListener("click", () => accountDialog.close());
@@ -357,6 +362,9 @@ document.querySelector("#sign-out").addEventListener("click", async () => {
   try {
     await requestJson("/api/auth", { method: "POST", body: JSON.stringify({ action: "logout" }) });
     signedInUser = null;
+    authEmail.value = "";
+    workspaceSelect.replaceChildren();
+    workspaceName.value = "";
     isPro = false;
     workspaces = [];
     activeWorkspaceId = null;
@@ -417,7 +425,7 @@ async function initialize() {
   } else {
     return;
   }
-  if (!accountDialog.open) accountDialog.showModal();
+  accountHub.open("identity");
 }
 
 window.addEventListener("pageshow", (event) => {
