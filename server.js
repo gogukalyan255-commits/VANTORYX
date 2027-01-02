@@ -5,6 +5,7 @@ import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 import accountHandler from "./api/auth.js";
+import callbackHandler from "./api/auth-callback.js";
 import billingHandler from "./api/billing.js";
 import chatHandler from "./api/chat.js";
 import configHandler from "./api/config.js";
@@ -25,6 +26,7 @@ const apiHandlers = new Map([
   ["GET /api/config", configHandler],
   ["GET /api/auth", accountHandler],
   ["POST /api/auth", accountHandler],
+  ["GET /api/auth-callback", callbackHandler],
   ["GET /api/workspaces", workspacesHandler],
   ["POST /api/workspaces", workspacesHandler],
   ["GET /api/workspace-messages", workspaceMessagesHandler],
@@ -72,6 +74,7 @@ async function readJson(req) {
 function apiResponse(res) {
   return {
     setHeader: (name, value) => res.setHeader(name, value),
+    getHeader: name => res.getHeader(name),
     status(code) {
       res.statusCode = code;
       return this;

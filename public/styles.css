@@ -4,3 +4,46 @@
 
 .account-button,.secondary-button,.plan-button{border:1px solid #394361;border-radius:9px;background:#161f34;color:var(--text);font:inherit;font-size:12px;font-weight:650;padding:9px 13px;cursor:pointer}.account-button:hover,.secondary-button:hover,.plan-button:hover{border-color:#8074ce;background:#1b2640}.workspace-bar{display:flex;align-items:center;gap:10px;margin:8px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}.workspace-bar[hidden]{display:none}.workspace-bar label,.workspace-form label,.account-form label{font-size:11px;color:#9aa7bc}.workspace-bar select,.workspace-form input,.account-form input{min-width:0;border:1px solid #34405a;border-radius:8px;background:#0b1120;color:var(--text);font:inherit;font-size:12px;padding:9px 10px}.workspace-bar select{flex:1}.workspace-plan-status{font-size:10px;color:#a99bff}.account-dialog{width:min(480px,calc(100% - 28px));max-height:min(90vh,760px);padding:0;border:1px solid #394361;border-radius:16px;background:#0d1424;color:var(--text);box-shadow:0 24px 90px #0009}.account-dialog::backdrop{background:#030611b8;backdrop-filter:blur(4px)}.account-card{position:relative;padding:28px}.dialog-close{position:absolute;right:16px;top:13px;border:0;background:transparent;color:#a7b3c8;font-size:26px;cursor:pointer}.account-card h2{margin:10px 35px 8px 0;font-size:25px;letter-spacing:-.7px}.account-intro,.account-email{color:#9aa7bc;font-size:12px;line-height:1.6}.account-form{display:flex;flex-direction:column;gap:8px;margin-top:18px}.account-form input{width:100%;margin-bottom:8px}.primary-button{border:0;border-radius:9px;background:linear-gradient(120deg,#a494ff,#6ad5c3);color:#07111b;font:inherit;font-size:12px;font-weight:750;padding:11px 14px;cursor:pointer}.primary-button:disabled,.secondary-button:disabled,.plan-button:disabled{opacity:.52;cursor:not-allowed}.text-button{display:block;border:0;background:transparent;color:#b9b1ff;font:inherit;font-size:11px;padding:12px 0 0;cursor:pointer}.account-message{min-height:18px;margin:13px 0 0;color:#9aa7bc;font-size:11px;line-height:1.5}.account-message.error{color:#ffb8c0}.account-message.success{color:#70d9b2}.subscription-summary{margin:15px 0;padding:12px;border:1px solid var(--line);border-radius:9px;background:#111a2b;color:#c8d2e3;font-size:11px}.workspace-form{display:flex;flex-direction:column;gap:8px;margin:14px 0}.workspace-create-row{display:flex;gap:8px}.workspace-create-row input{flex:1}.plan-options{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}.plan-options h3{font-size:14px;margin:0 0 5px}.plan-options p{color:#9aa7bc;font-size:11px;margin:0 0 12px}.plan-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.plan-button{font-size:11px;line-height:1.4}.manage-button{margin-top:12px}.account-email{overflow-wrap:anywhere}
 @media(max-width:520px){.topbar-right{gap:8px}.secure-label{display:none}.workspace-bar{gap:7px;padding:8px}.workspace-bar label{display:none}.workspace-plan-status{font-size:9px}.account-card{padding:24px 20px}.plan-buttons{grid-template-columns:1fr}}
+
+.account-dialog [hidden]{display:none}
+.account-dialog{max-height:min(92dvh,760px);overscroll-behavior:contain}
+.account-dialog :focus-visible,.account-button:focus-visible{outline:2px solid var(--accent2);outline-offset:3px}
+.account-message:empty{display:none}
+.account-message{font-size:13px;padding:10px 12px;background:#151f34;border-radius:9px;overflow-wrap:anywhere}
+.account-message.error{background:#3a1b2a}
+.account-message.success{background:#0d302f}
+.account-intro{margin:6px 0 18px;font-size:13px;color:#b3c0d7}
+.auth-providers{display:grid;gap:10px}
+.provider-button{
+  display:flex;align-items:center;justify-content:center;position:relative;
+  width:100%;min-height:44px;padding:10px 38px;
+  border:1px solid #c9d1e2;border-radius:9px;background:#fff;color:#1f2633;
+  font:inherit;font-size:14px;font-weight:600;cursor:pointer;
+}
+.provider-button svg{position:absolute;left:15px}
+.provider-button:hover:not(:disabled){background:#edf2ff}
+.provider-button:disabled{color:#a8b5ca;background:#141e32;border-color:#34405a;cursor:not-allowed}
+.provider-button:disabled svg{opacity:.75}
+.auth-divider{display:flex;align-items:center;gap:14px;color:#9ba9c0;font-size:12px;margin-bottom:7px}
+.auth-divider::before,.auth-divider::after{content:"";flex:1;height:1px;background:#2a3851}
+.account-form label{font-size:13px;color:#d7e0f2}
+#password-hint{float:right;color:#9ba9c0;font-size:12px}
+.account-form input{font-size:14px;min-height:44px;padding:10px 12px}
+.password-field{position:relative;margin-bottom:10px}
+#account-password{margin:0;padding-right:68px}
+#password-toggle{
+  position:absolute;right:5px;top:5px;bottom:5px;width:54px;
+  border:0;border-radius:6px;background:transparent;color:#b9b1ff;
+  font:inherit;font-size:13px;cursor:pointer;
+}
+#password-toggle:hover{background:#1a2340}
+#auth-submit{min-height:44px;font-size:14px}
+#auth-submit:hover:not(:disabled){filter:brightness(1.08)}
+#auth-panel .text-button{width:100%;min-height:44px;font-size:13px;padding:12px 0;margin-top:5px}
+.text-button:hover{text-decoration:underline}
+@media(max-width:520px){
+  .account-form input{font-size:16px}
+  .account-card{padding-bottom:16px}
+  .provider-button{font-size:13px}
+  .provider-button svg{left:12px}
+}
