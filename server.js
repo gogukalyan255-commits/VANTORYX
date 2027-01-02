@@ -4,7 +4,14 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
-import { createAssistantAnswer } from "./lib/ai.js";
+import accountHandler from "./api/auth.js";
+import billingHandler from "./api/billing.js";
+import chatHandler from "./api/chat.js";
+import configHandler from "./api/config.js";
+import healthHandler from "./api/health.js";
+import stripeWebhookHandler from "./api/stripe-webhook.js";
+import workspaceMessagesHandler from "./api/workspace-messages.js";
+import workspacesHandler from "./api/workspaces.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const envFile = path.join(__dirname, ".env");
@@ -13,10 +20,19 @@ if (existsSync(envFile)) loadEnvFile(envFile);
 const PUBLIC_DIR = path.join(__dirname, "public");
 const PORT = Number.parseInt(process.env.PORT || "3000", 10);
 const MAX_BODY_BYTES = 32 * 1024;
-const configuredRateLimit = Number.parseInt(process.env.MAX_REQUESTS_PER_MINUTE || "20", 10);
-const RATE_LIMIT = Number.isFinite(configuredRateLimit) ? Math.max(1, configuredRateLimit) : 20;
-
-const requestBuckets = new Map();
+const apiHandlers = new Map([
+  ["GET /api/health", healthHandler],
+  ["GET /api/config", configHandler],
+  ["GET /api/auth", accountHandler],
+  ["POST /api/auth", accountHandler],
+  ["GET /api/workspaces", workspacesHandler],
+  ["POST /api/workspaces", workspacesHandler],
+  ["GET /api/workspace-messages", workspaceMessagesHandler],
+  ["GET /api/billing", billingHandler],
+  ["POST /api/billing", billingHandler],
+  ["POST /api/chat", chatHandler],
+  ["POST /api/stripe-webhook", stripeWebhookHandler]
+]);
 const mimeTypes = {
   ".html": "text/html; charset=utf-8",
   ".css": "text/css; charset=utf-8",
@@ -32,23 +48,6 @@ function sendJson(res, status, payload) {
     "X-Content-Type-Options": "nosniff"
   });
   res.end(JSON.stringify(payload));
-}
-
-function isRateLimited(ip) {
-  const now = Date.now();
-  const bucket = requestBuckets.get(ip) || { start: now, count: 0 };
-  if (now - bucket.start >= 60_000) {
-    bucket.start = now;
-    bucket.count = 0;
-  }
-  bucket.count += 1;
-  requestBuckets.set(ip, bucket);
-  if (requestBuckets.size > 5000) {
-    for (const [key, value] of requestBuckets) {
-      if (now - value.start > 120_000) requestBuckets.delete(key);
-    }
-  }
-  return bucket.count > RATE_LIMIT;
 }
 
 async function readJson(req) {
@@ -70,13 +69,33 @@ async function readJson(req) {
   }
 }
 
-async function handleAi(req, res) {
-  const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
-  if (isRateLimited(ip)) return sendJson(res, 429, { error: "Too many requests. Please wait a minute and try again." });
+function apiResponse(res) {
+  return {
+    setHeader: (name, value) => res.setHeader(name, value),
+    status(code) {
+      res.statusCode = code;
+      return this;
+    },
+    json(payload) {
+      if (!res.headersSent) res.setHeader("Content-Type", "application/json; charset=utf-8");
+      res.end(JSON.stringify(payload));
+      return this;
+    },
+    send(payload) {
+      if (!res.headersSent) res.setHeader("Content-Type", "text/plain; charset=utf-8");
+      res.end(payload);
+      return this;
+    }
+  };
+}
 
-  const body = await readJson(req);
-  const answer = await createAssistantAnswer(body.messages);
-  return sendJson(res, 200, answer);
+async function dispatchApi(req, res, url) {
+  const handler = apiHandlers.get(`${req.method} ${url.pathname}`);
+  if (!handler) return sendJson(res, 404, { error: "API route not found." });
+  if (req.method === "POST" && url.pathname !== "/api/stripe-webhook") {
+    req.body = await readJson(req);
+  }
+  return handler(req, apiResponse(res));
 }
 
 async function serveStatic(urlPath, res, method) {
@@ -113,17 +132,7 @@ async function serveStatic(urlPath, res, method) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-    if (req.method === "GET" && url.pathname === "/api/health") {
-      return sendJson(res, 200, {
-        status: "ok",
-        service: "VANTORYX NEXUS",
-        aiConfigured: true,
-        aiProvider: "AI Horde anonymous free tier"
-      });
-    }
-    if (req.method === "POST" && url.pathname === "/api/chat") {
-      return await handleAi(req, res);
-    }
+    if (url.pathname.startsWith("/api/")) return await dispatchApi(req, res, url);
     if (req.method !== "GET" && req.method !== "HEAD") {
       return sendJson(res, 405, { error: "Method not allowed." });
     }

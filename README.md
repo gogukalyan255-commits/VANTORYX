@@ -1,36 +1,54 @@
 # VANTORYX NEXUS
 
-VANTORYX NEXUS is a small AI workspace with a browser chat interface and a server-side AI API. It uses AI Horde's anonymous, free OpenAI-compatible chat endpoint. No provider key, account, card, or paid fallback is used.
+VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous free endpoint. Accounts use Supabase Auth; saved workspaces and subscription records use Supabase Postgres. Pro checkout uses Stripe-hosted Checkout.
 
 ## Run locally
 
 Requirements: Node.js 20.12 or newer.
 
-1. Copy `.env.example` to `.env` if you want to change the local port or request limit.
-2. Start the app:
+1. Copy `.env.example` to `.env`.
+2. Add the Supabase and Stripe settings described below if you want account and subscription features locally.
+3. Start the app with `npm start` and open `http://localhost:3000`.
 
-   ```bash
-   npm start
-   ```
+Guest AI chat works without an API key. Account and billing features stay disabled until their server settings and database schema are in place.
 
-3. Open `http://localhost:3000`.
+## Set up accounts and saved workspaces
 
-Node loads `.env` with its built-in environment file support. No AI API key is needed.
+1. Create a Supabase project owned by the adult responsible for the service.
+2. In the Supabase SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql). It creates workspace, saved-message, and subscription tables with row-level security enabled.
+3. In Supabase Auth, enable email/password sign-up and email confirmation. Add the VANTORYX site URL and local URL to the allowed redirect URLs.
+4. Add these Vercel environment variables:
+   - `SUPABASE_URL`: the project URL.
+   - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (or set `SUPABASE_ANON_KEY` for an older project).
+   - `SUPABASE_SERVICE_ROLE_KEY`: the server-only service-role key. Never expose it in browser code or commit it.
+   - `SITE_URL`: `https://vantoryx-one.vercel.app`.
 
-## Deploy on Vercel
+Users can create an account, confirm their email, sign in, and save chat history inside a workspace. Free accounts can keep one workspace. Pro subscriptions unlock unlimited workspaces.
 
-Import the repository into Vercel with the project root set to the repository root. Vercel serves the files in `public/` and deploys the handlers in `api/` as Node.js Functions. The endpoints are `GET /api/health` and `POST /api/chat`.
+## Set up Stripe subscriptions
 
-No Vercel AI secret is needed. The app uses only AI Horde's anonymous free chat service; it never calls OpenAI or sends requests to paid models. AI Horde is community-powered, so workers can be busy, replies may take longer, and service availability can change.
+Stripe requires an adult account owner/representative before an under-18 user can accept charges. The adult should own and manage the Stripe account. [Stripe's age requirements](https://support.stripe.com/questions/age-requirement-to-create-a-stripe-account)
 
-You can deploy the same project to another Node.js host by running `npm start`.
+1. Start in Stripe **test mode**. Create one Pro product with monthly and yearly recurring prices.
+2. Add these Vercel environment variables using values from Stripe:
+   - `STRIPE_SECRET_KEY`: the test secret key (`sk_test_...`).
+   - `STRIPE_PRICE_PRO_MONTHLY`: the monthly recurring Price ID.
+   - `STRIPE_PRICE_PRO_YEARLY`: the yearly recurring Price ID.
+3. Create a Stripe webhook endpoint for `https://vantoryx-one.vercel.app/api/stripe-webhook`. Subscribe to `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, and `customer.subscription.deleted`.
+4. Add the endpoint signing secret as `STRIPE_WEBHOOK_SECRET`.
+5. Redeploy Vercel. The site reads the actual recurring prices from Stripe, sends buyers to Stripe Checkout, and applies Pro access after a signed webhook confirms the subscription. The Manage Subscription button opens Stripe's billing portal.
 
-## Configuration
+The site defaults to test mode. Test-mode checkouts do not collect real payments. Live charges require the adult account owner to add live Price IDs, a live secret key, and a live webhook secret, then explicitly set `STRIPE_LIVE_PAYMENTS_ENABLED=true`. Check the prices, refund/cancellation settings, and applicable business requirements before enabling that flag.
 
-| Variable | Purpose | Default |
-|---|---|---|
-| `PORT` | Local or Node service port | `3000` |
-| `MAX_REQUESTS_PER_MINUTE` | In-memory per-IP request limit | `20` |
+Stripe secret keys, Supabase service-role keys, and webhook secrets belong only in Vercel's private environment settings. Do not paste them into chat or commit them to GitHub.
+
+## Billing behavior
+
+- Guest AI chat remains free and does not use Stripe.
+- Pro subscriptions pay for unlimited saved workspaces and chat history; they do not pay for AI inference.
+- Stripe Checkout collects payment details on Stripe's hosted page.
+- Subscription access is granted from verified Stripe webhooks, not from the browser's success redirect.
+- The subscription UI remains disabled if Supabase, Stripe prices, or the webhook secret are missing.
 
 ## Checks
 
@@ -39,8 +57,4 @@ npm run check
 npm test
 ```
 
-## Current scope
-
-This is a working single-session AI workspace. It does not include user accounts, saved server-side conversations, payment processing, subscriptions, or usage billing. The in-memory rate limiter is a basic MVP guard; it is not a per-customer quota and can reset or differ across serverless instances. Do not start charging users until account security, persistent usage limits, billing, privacy terms, and monitoring are added.
-
-Prompts are sent to AI Horde and may be handled by volunteer-run workers. Avoid entering sensitive personal or business information.
+The rate limiter in this MVP is in-memory and can reset or differ across serverless instances. Add persistent abuse controls, support and privacy policies, and production monitoring before opening paid sign-ups broadly.

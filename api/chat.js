@@ -1,4 +1,6 @@
 import { createAssistantAnswer } from "../lib/ai.js";
+import { getAuthenticatedUser, isSameOrigin } from "../lib/supabase.js";
+import { getOwnedWorkspace, saveWorkspaceTurn } from "../lib/workspaces.js";
 
 export const config = { maxDuration: 60 };
 
@@ -63,8 +65,31 @@ export default async function handler(req, res) {
 
   try {
     const body = getBody(req);
+    let workspaceUser = null;
+    const workspaceId = typeof body.workspaceId === "string" ? body.workspaceId : "";
+    if (workspaceId) {
+      if (!isSameOrigin(req)) return res.status(403).json({ error: "This request must come from VANTORYX." });
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(workspaceId)) {
+        return res.status(400).json({ error: "Choose a valid workspace." });
+      }
+      workspaceUser = await getAuthenticatedUser(req, res);
+      await getOwnedWorkspace(workspaceUser.id, workspaceId);
+    }
     const answer = await createAssistantAnswer(body.messages);
-    return res.status(200).json(answer);
+    if (workspaceUser) {
+      const lastUserMessage = Array.isArray(body.messages)
+        ? [...body.messages].reverse().find((message) => message?.role === "user" && typeof message.content === "string")
+        : null;
+      if (!lastUserMessage) return res.status(400).json({ error: "A user message is required." });
+      try {
+        await saveWorkspaceTurn(workspaceUser.id, workspaceId, lastUserMessage.content.trim(), answer.answer);
+        return res.status(200).json({ ...answer, saved: true });
+      } catch (saveError) {
+        console.error("Workspace reply could not be saved:", saveError.message);
+        return res.status(200).json({ ...answer, saved: false });
+      }
+    }
+    return res.status(200).json({ ...answer, saved: false });
   } catch (error) {
     const status = error.status || 500;
     if (!error.status) console.error("Chat request failed:", error);
