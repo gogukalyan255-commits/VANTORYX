@@ -46,38 +46,10 @@ create policy "workspace owners can read their workspaces"
   on public.workspaces for select to authenticated
   using (owner_id = auth.uid());
 
-drop policy if exists "workspace owners can create their workspaces" on public.workspaces;
-create policy "workspace owners can create their workspaces"
-  on public.workspaces for insert to authenticated
-  with check (owner_id = auth.uid());
-
-drop policy if exists "workspace owners can update their workspaces" on public.workspaces;
-create policy "workspace owners can update their workspaces"
-  on public.workspaces for update to authenticated
-  using (owner_id = auth.uid())
-  with check (owner_id = auth.uid());
-
-drop policy if exists "workspace owners can delete their workspaces" on public.workspaces;
-create policy "workspace owners can delete their workspaces"
-  on public.workspaces for delete to authenticated
-  using (owner_id = auth.uid());
-
 drop policy if exists "users can read messages in their workspaces" on public.workspace_messages;
 create policy "users can read messages in their workspaces"
   on public.workspace_messages for select to authenticated
   using (
-    user_id = auth.uid()
-    and exists (
-      select 1 from public.workspaces
-      where workspaces.id = workspace_messages.workspace_id
-        and workspaces.owner_id = auth.uid()
-    )
-  );
-
-drop policy if exists "users can add messages in their workspaces" on public.workspace_messages;
-create policy "users can add messages in their workspaces"
-  on public.workspace_messages for insert to authenticated
-  with check (
     user_id = auth.uid()
     and exists (
       select 1 from public.workspaces
@@ -94,7 +66,37 @@ create policy "users can read their subscription status"
 revoke all on public.workspaces from anon;
 revoke all on public.workspace_messages from anon;
 revoke all on public.billing_subscriptions from anon;
-grant select, insert, update, delete on public.workspaces to authenticated;
-grant select, insert on public.workspace_messages to authenticated;
+revoke all on public.workspaces from authenticated;
+revoke all on public.workspace_messages from authenticated;
+revoke all on public.billing_subscriptions from authenticated;
+grant select on public.workspaces to authenticated;
+grant select on public.workspace_messages to authenticated;
 grant select on public.billing_subscriptions to authenticated;
 
+-- The server calls this function to enforce the free workspace limit atomically.
+create or replace function public.create_workspace_for_user(p_user_id uuid, p_name text)
+returns table (id uuid, name text, created_at timestamptz)
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text, 0));
+  if not exists (
+    select 1 from public.billing_subscriptions
+    where user_id = p_user_id and status in ('active', 'trialing') and plan_key in ('monthly', 'yearly')
+  ) and exists (
+    select 1 from public.workspaces where owner_id = p_user_id
+  ) then
+    return;
+  end if;
+
+  return query
+    insert into public.workspaces as w (owner_id, name)
+    values (p_user_id, p_name)
+    returning w.id, w.name, w.created_at;
+end;
+$$;
+
+revoke all on function public.create_workspace_for_user(uuid, text) from public, anon, authenticated;
+grant execute on function public.create_workspace_for_user(uuid, text) to service_role;
