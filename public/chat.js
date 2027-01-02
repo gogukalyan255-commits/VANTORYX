@@ -1,5 +1,9 @@
 const $ = id => document.getElementById(id);
 const paths = {
+  card:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM2 9h20M6 15h4",
+  leaf:"M5 18C1 6 13 7 21 3c0 11-2 17-11 17a7 7 0 0 1-5-2Zm-2 4 6-8 6-4",
+  layers:"M12 3 2 8l10 5 10-5ZM2 12l10 5 10-5M2 16l10 5 10-5",
+  diamond:"M7 4h10l5 6-10 11L2 10ZM2 10h20M7 4l5 17L17 4",
   panel:"M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 4v16",
   compose:"M12 4H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7M17 4l3 3M10 11l8-8a2.1 2.1 0 0 1 3 3l-8 8-4 1Z",
   search:"M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0Zm-2 5.5 5 5",
@@ -120,7 +124,8 @@ function settings() {
     tabs.append(tab);
   }
   showDialog("Settings",element("strong","","Appearance"),tabs,element("p","","Choose a response style in the Nexus menu. Press Enter to send and Shift + Enter for a new line."),
-    button("Account",()=>{dialog.close();accountButton.click();},"user"),
+    button("Account details",()=>{dialog.close();accountButton.click();},"user"),
+    button("Plans & payments",()=>{dialog.close();$("show-plans").click();},"card"),
     button("Privacy and sources",about,"private"));
 }
 function about() {
@@ -252,6 +257,7 @@ async function switchWorkspace() {
   $("profile-name").textContent=signedInUser?.email|| (signedInUser?"Account":"Guest");
   $("profile-note").textContent=signedInUser?(activeWorkspaceId?"Synced workspace":"History unavailable"):"Local history";
   $("avatar").replaceChildren(signedInUser?.email?.[0]?.toUpperCase()||icon("user"));
+  profilePanel.sync();
   try {
     if(cloud()) {
       const data=await requestJson(chatPath());
@@ -264,7 +270,7 @@ async function switchWorkspace() {
       chats=Array.isArray(stored)?stored.filter(c=>c&&typeof c.title==="string"&&Array.isArray(c.messages)):[];
     }
   } catch(error) {notify(error.message);}
-  finally {if(version===epoch){chatReady=true;redrawList();resize();}}
+  finally {if(version===epoch){chatReady=true;redrawList();resize();profilePanel.sync();}}
 }
 function saveResult(data) {
   if(temporary) return;
@@ -468,7 +474,7 @@ $("chat-form").onsubmit=e=>{
   promptBox.value="";clearFile();sendMessage(text);
 };
 document.addEventListener("keydown",e=>{
-  if(accountDialog.open||dialog.open)return;
+  if(accountDialog.open||dialog.open||$("plans-dialog").open)return;
   if(e.key==="Escape"){styleMenu(false);closeSidebar();if(controller)controller.abort();}
   if(!(e.ctrlKey||e.metaKey))return;
   if(e.key.toLowerCase()==="k"){e.preventDefault();searchChats();}

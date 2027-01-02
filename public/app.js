@@ -105,14 +105,15 @@ function updateSignedInPanel() {
   authPanel.hidden = authenticated;
   signedInPanel.hidden = !authenticated;
   accountButton.textContent = authenticated ? "Account" : "Sign in";
+  document.querySelector("#account-logo").hidden = authenticated;
+  profilePanel.sync();
 
   if (!authenticated) {
     updateAuthForm();
     return;
   }
 
-  accountTitle.textContent = "Your account";
-  document.querySelector("#signed-in-email").textContent = signedInUser.email || "Microsoft account";
+  accountTitle.textContent = "Account details";
   const storageEnabled = config.storageEnabled !== false;
   workspaceBar.hidden = !storageEnabled || workspaces.length < 2;
   workspaceForm.hidden = !storageEnabled || (!isPro && workspaces.length > 0);
@@ -320,7 +321,12 @@ async function openSubscriptionManager() {
   }
 }
 
-accountButton.addEventListener("click", () => { if (!accountDialog.open) accountDialog.showModal(); });
+accountButton.addEventListener("click", () => {
+  if (!accountDialog.open) {
+    profilePanel.sync();
+    accountDialog.showModal();
+  }
+});
 document.querySelector("#account-close").addEventListener("click", () => accountDialog.close());
 continueGuest.addEventListener("click", () => accountDialog.close());
 accountDialog.addEventListener("close", () => {

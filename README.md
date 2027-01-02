@@ -10,6 +10,12 @@ VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous f
 - **Research** searches English Wikipedia with a question of up to 400 characters, provides linked sources and sends matching excerpts to the AI. When AI workers are unavailable you may see the source excerpts directly. This mode does not search the entire web.
 - Stop a pending reply, retry a failed request, copy an answer or code block, or download a Markdown transcript. Streamed text may arrive all at once depending on the free worker. The first request to a workspace applies additive Postgres schema changes automatically.
 
+## Account details and plan previews
+
+Open your profile to see your email, sign-in method, join date, current workspace, saved chat count and plan. On Postgres, you can save a display name or clear it to use the default. The profile API uses the signed-in session and only accepts changes to the display name. Supabase profiles are read-only.
+
+Open **Plans & payments** from the sidebar or account panel to compare Free, Pro (US$19 monthly or US$190 yearly) and Max (US$49 monthly or US$490 yearly). The proposed annual prices cover twelve months for the cost of ten. This preview shows $0 due today. Choosing a tier leaves the current plan and access unchanged, collects no payment information and never calls checkout. The optional Supabase billing integration below is separate.
+
 ## Run locally
 
 Requirements: Node.js 20.12 or newer.

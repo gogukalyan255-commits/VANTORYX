@@ -9,10 +9,13 @@
   <link rel="icon" href="/mark.svg">
   <link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/markdown.css">
+  <link rel="stylesheet" href="/account.css">
   <script src="/landscape.js" defer></script>
   <script src="/markdown.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/account.js" defer></script>
   <script src="/chat.js" defer></script>
+  <script type="module" src="/plans.js"></script>
 </head>
 <body>
   <div id="shell">
@@ -33,6 +36,7 @@
       </div>
       <div id="recent"></div>
       <div class="side-footer">
+        <button class="side-btn" id="show-plans" data-icon="card">Plans &amp; payments</button>
         <button class="side-btn" id="settings" data-icon="settings">Settings</button>
         <button id="profile"><span id="avatar" data-icon="user"></span><span class="identity"><strong id="profile-name">Guest</strong><span id="profile-note">Local history</span></span><span data-icon="more"></span></button>
       </div>
@@ -97,7 +101,7 @@
   <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
     <div class="account-card dialog-card">
       <button id="account-close" class="dialog-close" type="button" aria-label="Close account panel">×</button>
-      <img src="/mark.svg" width="34" height="34" alt="">
+      <img src="/mark.svg" width="34" height="34" id="account-logo" alt="">
       <h2 id="account-title">Sign in</h2>
       <p id="account-message" class="account-message" role="status" aria-live="polite"></p>
 
@@ -143,11 +147,36 @@
         </form>
         <button id="auth-mode-toggle" class="text-button" type="button" hidden>New here? Create an account</button>
         <button id="continue-guest" class="text-button" type="button" hidden>Continue as guest</button>
+        <button class="account-link" id="guest-plans" data-icon="card" type="button">View plans &amp; payments</button>
       </section>
 
       <section id="signed-in-panel" hidden>
-        <p class="account-email">Signed in as <strong id="signed-in-email"></strong></p>
-        <div class="subscription-summary" id="subscription-summary">Free plan · 1 saved workspace</div>
+        <div class="profile-heading">
+          <span id="details-avatar" aria-hidden="true"></span>
+          <div><strong id="details-name"></strong><span id="signed-in-email"></span></div>
+          <span class="plan-badge" id="profile-plan"></span>
+        </div>
+        <form id="profile-form" hidden>
+          <label for="display-name">Display name</label>
+          <div class="name-editor">
+            <input id="display-name" autocomplete="nickname" placeholder="Choose a name" maxlength="60">
+            <button type="submit" class="primary-button" id="save-name" disabled>Save</button>
+          </div>
+        </form>
+        <div class="profile-status">
+          <span id="profile-message" role="status"></span>
+          <button type="button" id="retry-profile" hidden>Retry</button>
+        </div>
+        <dl class="profile-rows">
+          <div><dt>Sign-in method</dt><dd id="login-method"></dd></div>
+          <div><dt>Member since</dt><dd id="member-since"></dd></div>
+          <div><dt>Workspace</dt><dd id="profile-space"></dd></div>
+          <div id="profile-count-row"><dt>Saved chats</dt><dd id="profile-count"></dd></div>
+        </dl>
+        <div class="plan-summary">
+          <div class="subscription-summary" id="subscription-summary"></div>
+          <button class="account-link" id="account-plans" type="button" data-icon="card">Plans &amp; payments</button>
+        </div>
         <form id="workspace-form" class="workspace-form">
           <label for="workspace-name">Create a workspace</label>
           <div class="workspace-create-row">
@@ -167,6 +196,58 @@
         <button id="sign-out" class="text-button" type="button">Sign out</button>
       </section>
 
+    </div>
+  </dialog>
+  <dialog id="plans-dialog" aria-labelledby="plans-title" aria-describedby="plans-note">
+    <div class="dialog-card">
+      <button class="dialog-close icon-btn" id="close-plans" aria-label="Close plans" data-icon="x"></button>
+      <div class="plans-heading">
+        <h2 id="plans-title">Plans &amp; payments</h2>
+        <span class="plan-badge">Preview</span>
+      </div>
+      <p id="plans-note">Explore proposed plans in US dollars. No payment will be taken.</p>
+      <div class="cycle-bar">
+        <div class="cycle-picker" role="group" aria-label="Billing period">
+          <button type="button" id="cycle-month" aria-pressed="true">Monthly</button>
+          <button type="button" id="cycle-year" aria-pressed="false">Yearly</button>
+        </div>
+        <span>Two months free with yearly billing</span>
+      </div>
+      <div class="plan-grid" role="group" aria-label="Select a plan to preview">
+        <button class="plan-card" data-tier="free" aria-pressed="false">
+          <span class="plan-top"><span class="plan-symbol" data-icon="leaf"></span>Free<span class="selection"></span></span>
+          <span class="price-line"><strong></strong><span></span></span>
+          <span class="price-detail"></span>
+          <span class="benefit">One saved workspace</span>
+          <span class="benefit">Chat history and search</span>
+          <span class="benefit">Research and text files</span>
+        </button>
+        <button class="plan-card" data-tier="pro" aria-pressed="true">
+          <span class="plan-top"><span class="plan-symbol" data-icon="layers"></span>Pro<span class="selection"></span></span>
+          <span class="price-line"><strong></strong><span></span></span>
+          <span class="price-detail"></span>
+          <span class="benefit">Unlimited workspaces</span>
+          <span class="benefit">Larger text attachments</span>
+          <span class="benefit">Longer chat context</span>
+        </button>
+        <button class="plan-card" data-tier="max" aria-pressed="false">
+          <span class="plan-top"><span class="plan-symbol" data-icon="diamond"></span>Max<span class="selection"></span></span>
+          <span class="price-line"><strong></strong><span></span></span>
+          <span class="price-detail"></span>
+          <span class="benefit">Everything in Pro</span>
+          <span class="benefit">Shared team projects</span>
+          <span class="benefit">Team access controls</span>
+        </button>
+      </div>
+      <section class="payment-preview" aria-live="polite" aria-atomic="true">
+        <div><h3>Payment preview</h3><span id="preview-name"></span></div>
+        <div><span id="preview-amount"></span><span id="preview-saving"></span></div>
+        <div><span>Due today</span><strong>$0.00</strong></div>
+      </section>
+      <div class="billing-foot">
+        <span id="plan-status"></span>
+        <button type="button" id="plans-account" class="account-link" data-icon="user"><span>Sign in</span></button>
+      </div>
     </div>
   </dialog>
 </body>
