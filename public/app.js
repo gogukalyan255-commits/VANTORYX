@@ -19,7 +19,7 @@ async function checkHealth() {
   try {
     const response = await fetch("/api/health");
     const data = await response.json();
-    statusText.textContent = data.aiConfigured ? "AI service ready" : "Server online · AI setup needed";
+    statusText.textContent = data.aiConfigured ? "Free AI enabled" : "Server online · AI setup needed";
     document.querySelector(".status-dot").classList.toggle("ok", Boolean(data.aiConfigured));
   } catch {
     statusText.textContent = "Service unavailable";
