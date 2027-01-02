@@ -1,3 +1,6 @@
+import { getStripeSettings } from "../lib/billing.js";
+import { getSupabaseSettings } from "../lib/supabase.js";
+
 export default function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
@@ -8,6 +11,8 @@ export default function handler(req, res) {
     status: "ok",
     service: "VANTORYX NEXUS",
     aiConfigured: true,
-    aiProvider: "AI Horde anonymous free tier"
+    aiProvider: "AI Horde anonymous free tier",
+    accountsConfigured: getSupabaseSettings().enabled,
+    billingConfigured: getStripeSettings().enabled
   });
 }
