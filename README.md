@@ -7,7 +7,7 @@ VANTORYX NEXUS is a small AI workspace with a browser chat interface and a serve
 Requirements: Node.js 20.12 or newer.
 
 1. Copy `.env.example` to `.env`.
-2. Add your AI provider key to `OPENAI_API_KEY` in `.env`.
+2. Add `OPENROUTER_API_KEY` to `.env`. Use a key owned by an adult account holder; the app is pinned to the free-only model router.
 3. Start the app:
 
    ```bash
@@ -22,7 +22,7 @@ Node loads `.env` with its built-in environment file support. You can also set t
 
 Import the repository into Vercel with the project root set to the repository root. Vercel serves the files in `public/` and deploys the handlers in `api/` as Node.js Functions. The endpoints are `GET /api/health` and `POST /api/chat`.
 
-Add `OPENAI_API_KEY` in the Vercel project's Environment Variables for the deployments you want to use, then redeploy. Keep the key in Vercel's private environment settings. The function also accepts `OPENAI_BASE_URL`, `OPENAI_MODEL`, and `MAX_REQUESTS_PER_MINUTE`.
+Add `OPENROUTER_API_KEY` in the Vercel project's Environment Variables for the deployments you want to use, then redeploy. Keep the key in Vercel's private environment settings. The app uses OpenRouter's `openrouter/free` router only, with no paid model fallback. Free requests are rate-limited and availability can vary.
 
 You can deploy the same project to another Node.js host by running `npm start` and setting the same environment variables.
 
@@ -30,9 +30,7 @@ You can deploy the same project to another Node.js host by running `npm start` a
 
 | Variable | Purpose | Default |
 |---|---|---|
-| `OPENAI_API_KEY` | Secret key for the configured AI provider | Empty |
-| `OPENAI_BASE_URL` | OpenAI-compatible API base URL | `https://api.openai.com/v1` |
-| `OPENAI_MODEL` | Model name supported by that provider | `gpt-4o-mini` |
+| `OPENROUTER_API_KEY` | Secret key for OpenRouter's free-model router | Empty |
 | `PORT` | Local or Node service port | `3000` |
 | `MAX_REQUESTS_PER_MINUTE` | In-memory per-IP request limit | `20` |
 
