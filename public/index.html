@@ -32,7 +32,7 @@
     <main class="main">
       <header class="topbar">
         <div class="mobile-brand">VANTORYX <span>NEXUS</span></div>
-        <div class="topbar-right"><span class="secure-label">● CURRENT SESSION</span><span class="avatar">N</span></div>
+        <div class="topbar-right"><span class="secure-label">FREE AI WORKSPACE</span><button id="account-button" class="account-button" type="button">Sign in</button></div>
       </header>
 
       <section class="welcome" id="welcome">
@@ -48,6 +48,11 @@
       </section>
 
       <section class="chat-area" aria-label="AI conversation">
+        <div id="workspace-bar" class="workspace-bar" hidden>
+          <label for="workspace-select">Workspace</label>
+          <select id="workspace-select" aria-label="Workspace"></select>
+          <span id="workspace-plan-status"></span>
+        </div>
         <div class="messages" id="messages" aria-live="polite"></div>
         <form class="composer" id="chat-form">
           <label class="sr-only" for="prompt">Message VANTORYX NEXUS</label>
@@ -57,9 +62,53 @@
             <button id="send" type="submit"><span>Send</span><b>↑</b></button>
           </div>
         </form>
-        <div class="footer-note">VANTORYX NEXUS · Built for focused work</div>
+        <div class="footer-note">VANTORYX NEXUS · Free chat; Pro adds unlimited saved workspaces</div>
       </section>
     </main>
   </div>
+
+  <dialog id="account-dialog" class="account-dialog" aria-labelledby="account-title">
+    <div class="account-card">
+      <button id="account-close" class="dialog-close" type="button" aria-label="Close account panel">×</button>
+      <div class="eyebrow">VANTORYX ACCOUNT</div>
+      <h2 id="account-title">Create your account</h2>
+      <p class="account-intro">Sign in to save chats and manage your workspaces.</p>
+
+      <section id="auth-panel">
+        <form id="auth-form" class="account-form">
+          <label for="account-email">Email</label>
+          <input id="account-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          <label for="account-password">Password</label>
+          <input id="account-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required>
+          <button id="auth-submit" class="primary-button" type="submit">Create account</button>
+        </form>
+        <button id="auth-mode-toggle" class="text-button" type="button">Already have an account? Sign in</button>
+      </section>
+
+      <section id="signed-in-panel" hidden>
+        <p class="account-email">Signed in as <strong id="signed-in-email"></strong></p>
+        <div class="subscription-summary" id="subscription-summary">Free plan · 1 saved workspace</div>
+        <form id="workspace-form" class="workspace-form">
+          <label for="workspace-name">Create a workspace</label>
+          <div class="workspace-create-row">
+            <input id="workspace-name" name="workspaceName" maxlength="80" placeholder="Workspace name" required>
+            <button id="workspace-create" class="secondary-button" type="submit">Create</button>
+          </div>
+        </form>
+        <div id="plan-options" class="plan-options" hidden>
+          <h3>VANTORYX Pro</h3>
+          <p>Unlimited saved workspaces and chat history.</p>
+          <div class="plan-buttons">
+            <button class="plan-button" data-plan="monthly" type="button">Monthly plan</button>
+            <button class="plan-button" data-plan="yearly" type="button">Yearly plan</button>
+          </div>
+        </div>
+        <button id="manage-subscription" class="secondary-button manage-button" type="button" hidden>Manage subscription</button>
+        <button id="sign-out" class="text-button" type="button">Sign out</button>
+      </section>
+
+      <p id="account-message" class="account-message" role="status" aria-live="polite"></p>
+    </div>
+  </dialog>
 </body>
 </html>
