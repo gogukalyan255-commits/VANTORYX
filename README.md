@@ -1,29 +1,52 @@
 # VANTORYX NEXUS
 
-VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous free endpoint. Accounts use Supabase Auth; saved workspaces and subscription records use Supabase Postgres. Pro checkout uses Stripe-hosted Checkout.
+VANTORYX NEXUS is a browser AI workspace. Guest chat uses AI Horde's anonymous free endpoint. Sign-in supports email and password, Google, and Microsoft. The Vercel deployment uses its connected Prisma Postgres database for accounts and private saved workspaces.
 
 ## Run locally
 
 Requirements: Node.js 20.12 or newer.
 
-1. Copy `.env.example` to `.env`.
-2. Add the Supabase and Stripe settings described below if you want account and subscription features locally.
+1. Run `npm ci` and copy `.env.example` to `.env`.
+2. Set `STORAGE_DATABASE_URL` to a dedicated development Postgres connection string to try accounts locally. Set `SITE_URL=http://localhost:3000`.
 3. Start the app with `npm start` and open `http://localhost:3000`.
 
-Guest AI chat works without an API key. Account and billing features stay disabled until their server settings and database schema are in place.
+Guest chat works without account settings. Run `npm test` to exercise sign-in and saved workspaces against an in-memory Postgres database and simulated identity providers.
 
-## Set up accounts and saved workspaces
+## Email and password on Vercel
+
+The site reads the first Postgres URL available in `STORAGE_DATABASE_URL_POOLED`, `STORAGE_POSTGRES_URL` or `STORAGE_DATABASE_URL`. The database role needs schema creation rights. The first registration or a visit to `/api/auth?check=1` initializes tables in the dedicated `vantoryx` schema. Check enabled methods at `/api/config`. Use a separate database for untrusted previews.
+
+Choose **Sign in → New here? Create an account**, enter your email and a unique password of at least 12 characters, then choose **Create account**. This signs you in and opens a private free workspace. To return, use the same method. Sessions expire after 30 days and sign-out revokes the current session.
+
+This mode uses email as a login name. It does not verify mailbox ownership or send password resets. Save your password securely. The database stores salted scrypt password hashes and hashed session tokens. No address receives special access. Google and Microsoft identities are separate from password accounts even if they display the same email. Use the same method each time to access your saved workspace.
+
+## Enable Google and Microsoft
+
+Use this exact **Web** redirect URI for both providers on the production site.
+
+```text
+https://vantoryx-one.vercel.app/api/auth-callback
+```
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), select the VANTORYX project and configure the audience and app branding. Create a **Web application** client with the redirect URI above. For a testing audience, add the intended Google accounts as test users. See [Google OpenID Connect](https://developers.google.com/identity/openid-connect/openid-connect).
+2. In [Microsoft Entra app registrations](https://entra.microsoft.com/), register a Web app supporting organizational and personal Microsoft accounts. Add the same redirect URI. Create a client secret and copy its **Value**. See [Microsoft OpenID Connect](https://learn.microsoft.com/en-us/entra/identity-platform/v2-protocols-oidc).
+3. In the Vercel project's **Settings → Environment Variables**, set `SITE_URL` to `https://vantoryx-one.vercel.app`. Add each provider's pair in Production. For Google use `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. For Microsoft use `MICROSOFT_CLIENT_ID` (Application ID) and `MICROSOFT_CLIENT_SECRET`. Never add secrets to the repository or chat.
+4. Redeploy. Each connected provider appears enabled independently. Test with the registered account, sign out, then use the same provider again to check that the original workspace loads. The app uses OpenID Connect with PKCE, state and nonce. Provider tokens stay on the server.
+
+## Alternate Supabase installation
+
+Use this for an existing Supabase installation or an empty deployment. The two databases have separate users and workspace IDs. Switching a populated deployment requires a planned migration. Postgres takes precedence when the Vercel storage variables exist, unless `ACCOUNT_STORE=supabase` is selected. The Stripe subscription integration below requires the Supabase schema and stays disabled in direct Postgres mode.
 
 1. Create a Supabase project owned by the adult responsible for the service.
 2. In the Supabase SQL Editor, run [`supabase/schema.sql`](supabase/schema.sql). It creates workspace, saved-message, and subscription tables with row-level security enabled.
-3. In Supabase Auth, enable email/password sign-up and email confirmation. Add the VANTORYX site URL and local URL to the allowed redirect URLs.
+3. Enable email/password and confirmation in Supabase Auth. Set the Site URL to the site origin and allow the exact `/api/auth-callback` URL above. Configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) for public email delivery. For social sign-in follow the Supabase [Google](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [Microsoft](https://supabase.com/docs/guides/auth/social-sign-in/auth-azure) guides. Register the Supabase callback with each provider and store those credentials in Supabase. This deployment reads enabled methods from Supabase Auth.
 4. Add these Vercel environment variables:
    - `SUPABASE_URL`: the project URL.
    - `SUPABASE_PUBLISHABLE_KEY`: the project's publishable key (or set `SUPABASE_ANON_KEY` for an older project).
    - `SUPABASE_SERVICE_ROLE_KEY`: the server-only service-role key. Never expose it in browser code or commit it.
    - `SITE_URL`: `https://vantoryx-one.vercel.app`.
 
-Users can create an account, confirm their email, sign in, and save chat history inside a workspace. Free accounts can keep one workspace. Pro subscriptions unlock unlimited workspaces.
+Open the email link in the browser used to sign up. After confirming in a different browser, sign in with your password. Auth needs only the Supabase URL and publishable key. Saved workspaces require the service-role key and schema. Free accounts can keep one workspace. Pro subscriptions unlock unlimited workspaces.
 
 ## Set up Stripe subscriptions
 

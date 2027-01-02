@@ -1,5 +1,6 @@
 import { getStripeSettings } from "../lib/billing.js";
 import { getSupabaseSettings } from "../lib/supabase.js";
+import { usePostgres } from "../lib/postgres.js";
 
 export default function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -12,7 +13,7 @@ export default function handler(req, res) {
     service: "VANTORYX NEXUS",
     aiConfigured: true,
     aiProvider: "AI Horde anonymous free tier",
-    accountsConfigured: getSupabaseSettings().enabled,
-    billingConfigured: getStripeSettings().enabled
+    accountsConfigured: usePostgres() || getSupabaseSettings().authEnabled,
+    billingConfigured: !usePostgres() && getSupabaseSettings().enabled && getStripeSettings().enabled
   });
 }

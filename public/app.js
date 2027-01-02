@@ -12,6 +12,13 @@ const signedInPanel = document.querySelector("#signed-in-panel");
 const authForm = document.querySelector("#auth-form");
 const authSubmit = document.querySelector("#auth-submit");
 const authModeToggle = document.querySelector("#auth-mode-toggle");
+const authIntro = document.querySelector("#auth-intro");
+const authEmail = document.querySelector("#account-email");
+const authPassword = document.querySelector("#account-password");
+const passwordToggle = document.querySelector("#password-toggle");
+const providerButtons = document.querySelectorAll("[data-provider]");
+const continueGuest = document.querySelector("#continue-guest");
+const accountTitle = document.querySelector("#account-title");
 const workspaceBar = document.querySelector("#workspace-bar");
 const workspaceSelect = document.querySelector("#workspace-select");
 const workspaceForm = document.querySelector("#workspace-form");
@@ -23,7 +30,8 @@ const planOptions = document.querySelector("#plan-options");
 const manageSubscriptionButton = document.querySelector("#manage-subscription");
 
 let history = [];
-let authMode = "signup";
+let authMode = "login";
+let accountReady = false;
 let config = { accountsEnabled: false, billingEnabled: false, plans: [] };
 let signedInUser = null;
 let workspaces = [];
@@ -43,6 +51,7 @@ function addMessage(role, content, extraClass = "") {
 function setAccountMessage(text = "", kind = "") {
   accountMessage.textContent = text;
   accountMessage.className = `account-message ${kind}`.trim();
+  if (text && accountDialog.open) accountMessage.scrollIntoView({ block: "nearest" });
 }
 
 async function requestJson(url, options = {}) {
@@ -66,37 +75,75 @@ async function checkHealth() {
   }
 }
 
+function showPassword(visible) {
+  authPassword.type = visible ? "text" : "password";
+  passwordToggle.textContent = visible ? "Hide" : "Show";
+  passwordToggle.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+}
+
 function updateAuthForm() {
+  if (!accountReady) return;
+  const methods = config.accountsEnabled ? config.authProviders || {} : {};
+  const emailEnabled = Boolean(methods.email);
+  const socialEnabled = Boolean(methods.google || methods.azure);
+  const canSignUp = emailEnabled && config.emailSignupEnabled !== false;
+  if (!canSignUp) authMode = "login";
   const signingUp = authMode === "signup";
-  document.querySelector("#account-title").textContent = signingUp ? "Create your account" : "Sign in";
-  document.querySelector("#account-password").autocomplete = signingUp ? "new-password" : "current-password";
+  accountTitle.textContent = signingUp ? "Create your account" : "Sign in";
+  if (!emailEnabled && !socialEnabled) {
+    authIntro.textContent = "Sign-in is unavailable right now. You can still chat as a guest.";
+  } else if (!emailEnabled) {
+    authIntro.textContent = "Choose an available provider. Email and password sign-in is unavailable.";
+  } else if (!socialEnabled) {
+    authIntro.textContent = "Use your email and password. Google and Microsoft are unavailable.";
+  } else if (signingUp) {
+    authIntro.textContent = "Choose a provider or create an account with your email.";
+  } else if (methods.google && methods.azure) {
+    authIntro.textContent = "Use Google, Microsoft or your email and password.";
+  } else {
+    authIntro.textContent = `Use ${methods.google ? "Google" : "Microsoft"} or your email and password.`;
+  }
+  for (const button of providerButtons) {
+    const enabled = Boolean(methods[button.dataset.provider]);
+    button.disabled = busy || !enabled;
+    button.title = enabled ? "" : "This sign-in method is unavailable.";
+  }
+  continueGuest.hidden = emailEnabled || socialEnabled;
+  document.querySelector("#email-unavailable").hidden = emailEnabled;
+  authForm.hidden = !emailEnabled;
+  document.querySelector(".auth-divider").textContent = socialEnabled ? "or use email" : "Email and password";
+  authModeToggle.hidden = !canSignUp;
+  for (const control of [authModeToggle, authSubmit, authEmail, authPassword, passwordToggle]) {
+    control.disabled = busy || !emailEnabled;
+  }
+  authPassword.autocomplete = signingUp ? "new-password" : "current-password";
+  authPassword.minLength = signingUp ? 12 : 1;
+  document.querySelector("#password-hint").hidden = !signingUp;
   authSubmit.textContent = signingUp ? "Create account" : "Sign in";
   authModeToggle.textContent = signingUp ? "Already have an account? Sign in" : "New here? Create an account";
 }
 
 function updateSignedInPanel() {
   const authenticated = Boolean(signedInUser);
-  authPanel.hidden = authenticated || !config.accountsEnabled;
+  authPanel.hidden = authenticated;
   signedInPanel.hidden = !authenticated;
   accountButton.textContent = authenticated ? "Account" : "Sign in";
 
-  if (!config.accountsEnabled && !authenticated) {
-    authForm.hidden = true;
-    authModeToggle.hidden = true;
-    setAccountMessage("Account setup is pending. The site owner needs to connect Supabase Auth and workspace storage.");
-    return;
-  }
-  authForm.hidden = false;
-  authModeToggle.hidden = false;
-
   if (!authenticated) {
-    setAccountMessage("");
     updateAuthForm();
     return;
   }
 
-  document.querySelector("#signed-in-email").textContent = signedInUser.email || "";
-  workspaceBar.hidden = false;
+  accountTitle.textContent = "Your account";
+  document.querySelector("#signed-in-email").textContent = signedInUser.email || "Microsoft account";
+  const storageEnabled = config.storageEnabled !== false;
+  workspaceBar.hidden = !storageEnabled;
+  workspaceForm.hidden = !storageEnabled;
+  if (!storageEnabled) {
+    subscriptionSummary.textContent = "Workspace storage is unavailable. Your chats won’t be saved.";
+    planOptions.hidden = manageSubscriptionButton.hidden = true;
+    return;
+  }
   const active = workspaces.find((workspace) => workspace.id === activeWorkspaceId);
   workspacePlanStatus.textContent = isPro ? "Pro" : "Free";
   subscriptionSummary.textContent = isPro
@@ -140,7 +187,7 @@ async function loadWorkspaceMessages(workspaceId) {
 }
 
 async function loadWorkspaces() {
-  if (!signedInUser) {
+  if (!signedInUser || config.storageEnabled === false) {
     workspaceBar.hidden = true;
     workspaces = [];
     activeWorkspaceId = null;
@@ -177,8 +224,7 @@ async function syncAccount() {
   config.accountsEnabled = Boolean(data.accountsEnabled);
   signedInUser = data.user || null;
   updateSignedInPanel();
-  if (signedInUser) await loadWorkspaces();
-  else await loadWorkspaces();
+  await loadWorkspaces();
 }
 
 async function loadConfig() {
@@ -226,38 +272,64 @@ async function submitPrompt(text) {
   }
 }
 
+async function startOAuth(provider) {
+  if (busy || !config.accountsEnabled || !config.authProviders?.[provider]) return;
+  busy = true;
+  authPassword.value = "";
+  showPassword(false);
+  updateAuthForm();
+  setAccountMessage(`Opening ${provider === "google" ? "Google" : "Microsoft"}…`);
+  try {
+    const { url } = await requestJson("/api/auth", {
+      method: "POST",
+      body: JSON.stringify({ action: "oauth", provider })
+    });
+    const destination = new URL(url);
+    const local = ["localhost", "127.0.0.1", "[::1]"];
+    const localDev = local.includes(window.location.hostname) && local.includes(destination.hostname);
+    if (destination.protocol !== "https:" && !(localDev && destination.protocol === "http:")) {
+      throw new Error("Cannot open the sign-in page. Try again later.");
+    }
+    window.location.assign(destination.href);
+  } catch (error) {
+    busy = false;
+    updateAuthForm();
+    setAccountMessage(error.message, "error");
+  }
+}
+
 async function submitAccount(event) {
   event.preventDefault();
-  if (busy) return;
+  if (busy || authForm.hidden) return;
   busy = true;
-  updateSignedInPanel();
-  authSubmit.disabled = true;
+  showPassword(false);
+  updateAuthForm();
   setAccountMessage(authMode === "signup" ? "Creating account…" : "Signing in…");
   try {
     const data = await requestJson("/api/auth", {
       method: "POST",
       body: JSON.stringify({
         action: authMode,
-        email: document.querySelector("#account-email").value,
-        password: document.querySelector("#account-password").value
+        email: authEmail.value.trim(),
+        password: authPassword.value
       })
     });
-    authForm.reset();
+    authPassword.value = "";
     if (data.confirmationRequired) {
       authMode = "login";
-      updateAuthForm();
-      setAccountMessage(data.message || "Check your email, then sign in.", "success");
+      setAccountMessage("Check your inbox. Open the confirmation link in this browser to finish signing in.", "success");
     } else {
+      if (!data.user?.id) throw new Error("Sign-in could not be confirmed. Please try again.");
+      authForm.reset();
+      authMode = "login";
       signedInUser = data.user;
       setAccountMessage("Signed in.", "success");
       await loadWorkspaces();
     }
-    updateSignedInPanel();
   } catch (error) {
     setAccountMessage(error.message, "error");
   } finally {
     busy = false;
-    authSubmit.disabled = false;
     updateSignedInPanel();
   }
 }
@@ -321,11 +393,28 @@ async function openSubscriptionManager() {
 
 accountButton.addEventListener("click", () => accountDialog.showModal());
 document.querySelector("#account-close").addEventListener("click", () => accountDialog.close());
+continueGuest.addEventListener("click", () => accountDialog.close());
+accountDialog.addEventListener("close", () => {
+  authPassword.value = "";
+  showPassword(false);
+  if (!busy) {
+    setAccountMessage("");
+    authMode = "login";
+    updateSignedInPanel();
+  }
+});
+for (const button of providerButtons) {
+  button.addEventListener("click", () => startOAuth(button.dataset.provider));
+}
+passwordToggle.addEventListener("click", () => showPassword(authPassword.type === "password"));
 authForm.addEventListener("submit", submitAccount);
 authModeToggle.addEventListener("click", () => {
   authMode = authMode === "signup" ? "login" : "signup";
+  authPassword.value = "";
+  showPassword(false);
   setAccountMessage("");
   updateAuthForm();
+  authEmail.focus();
 });
 workspaceForm.addEventListener("submit", createWorkspace);
 workspaceSelect.addEventListener("change", () => loadWorkspaceMessages(workspaceSelect.value));
@@ -372,46 +461,57 @@ document.querySelectorAll("[data-prompt]").forEach((button) => {
 });
 
 async function initialize() {
-  await Promise.all([checkHealth(), loadConfig()]);
-  const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-  const accessToken = fragment.get("access_token");
-  const refreshToken = fragment.get("refresh_token");
-  let confirmationMessage = "";
-  if (accessToken || refreshToken) {
-    if (config.accountsEnabled && accessToken && refreshToken) {
-      try {
-        await requestJson("/api/auth", {
-          method: "POST",
-          body: JSON.stringify({ action: "confirm", accessToken, refreshToken })
-        });
-        confirmationMessage = "Email confirmed. Your account is ready.";
-      } catch (error) {
-        confirmationMessage = error.message;
-      }
-    }
-    window.history.replaceState({}, "", window.location.pathname + window.location.search);
+  const current = new URL(window.location.href);
+  const auth = current.searchParams.get("auth");
+  const checkout = current.searchParams.get("checkout");
+  // Never accept session credentials from a URL. Clear any old confirmation links.
+  const legacy = /(?:^#|&)(?:access_token|refresh_token|error_description)=/.test(current.hash);
+  if (auth || checkout || legacy) {
+    current.searchParams.delete("auth");
+    current.searchParams.delete("checkout");
+    if (legacy) current.hash = "";
+    window.history.replaceState({}, "", current.href);
   }
+  checkHealth();
+  await loadConfig();
+  let syncFailed = false;
   try {
     await syncAccount();
   } catch {
-    workspaceBar.hidden = true;
+    syncFailed = true;
+  } finally {
+    accountReady = true;
     updateSignedInPanel();
   }
-  if (confirmationMessage) {
-    setAccountMessage(confirmationMessage, confirmationMessage.includes("ready") ? "success" : "error");
-    accountDialog.showModal();
-  }
-  const checkout = new URLSearchParams(window.location.search).get("checkout");
-  if (checkout === "success") {
+  if (syncFailed && signedInUser) {
+    workspaceBar.hidden = true;
+    setAccountMessage("You’re signed in, but your workspaces could not load. Reload to try again.", "error");
+  } else if (auth === "success" && signedInUser) {
+    setAccountMessage("Signed in successfully.", "success");
+  } else if (auth === "confirmed" && !signedInUser) {
+    setAccountMessage("If you confirmed your email in another browser, sign in with your password here.");
+  } else if (auth === "cancelled") {
+    setAccountMessage("Sign-in was cancelled. You can try again.");
+  } else if (auth === "error" || auth === "success" || legacy) {
+    setAccountMessage("Sign-in could not be completed. Try again in this browser.", "error");
+  } else if (checkout === "success") {
     setAccountMessage("Checkout completed. Pro access will appear after Stripe confirms the subscription.", "success");
-    accountDialog.showModal();
     await syncAccount().catch(() => {});
-    window.history.replaceState({}, "", window.location.pathname);
   } else if (checkout === "cancelled") {
     setAccountMessage("Checkout was cancelled. No subscription was started.");
-    accountDialog.showModal();
-    window.history.replaceState({}, "", window.location.pathname);
+  } else {
+    return;
   }
+  if (!accountDialog.open) accountDialog.showModal();
 }
+
+window.addEventListener("pageshow", (event) => {
+  // Going back from a provider may restore the page with its buttons still disabled.
+  if (event.persisted && busy && !signedInUser) {
+    busy = false;
+    setAccountMessage("");
+    updateAuthForm();
+  }
+});
 
 initialize();

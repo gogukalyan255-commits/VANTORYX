@@ -1,9 +1,11 @@
 import { createBillingPortalSession, createCheckoutSession, getPublicPlans } from "../lib/billing.js";
 import { getAuthenticatedUser, isSameOrigin } from "../lib/supabase.js";
+import { usePostgres } from "../lib/postgres.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
+  if (usePostgres()) return res.status(503).json({ error: "Subscriptions are unavailable on this deployment." });
   if (req.method === "GET") {
     const config = await getPublicPlans();
     return res.status(200).json(config);
